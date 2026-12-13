@@ -1,0 +1,28 @@
+{
+  "arms": [
+    {
+      "name": "Arm A - no retry",
+      "accuracy": 0.7125,
+      "accuracy_lenient": 0.85,
+      "macro_f1": 0.6476063038953316,
+      "flag_f1": 0.7857142857142858
+    },
+    {
+      "name": "Arm B - rule retry",
+      "accuracy": 0.725,
+      "accuracy_lenient": 0.85,
+      "macro_f1": 0.6585161542788662,
+      "flag_f1": 0.7951807228915663
+    }
+  ],
+  "mcnemar": {
+    "n01": 1,
+    "n10": 0,
+    "p_value": 1.0
+  },
+  "mcnemar_lenient": {
+    "n01": 0,
+    "n10": 0,
+    "p_value": 1.0
+  }
+}

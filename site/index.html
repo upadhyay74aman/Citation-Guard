@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="refresh" content="0; url=dashboard.html">
+<script>window.location.replace('dashboard.html');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CitationGuard — Does the paper actually say that?</title>
+<meta name="description" content="CitationGuard checks every claim in your literature review against the papers you cite, and returns the exact passage, page, and verdict.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CitationGuard — a four-act scroll story.
+   I.   The paper   — deep ink, white sheets at extreme depth
+   II.  The model   — warm paper-white editorial body
+   III. The verdicts
+   IV.  The project today
+   Palette: two-zone editorial. Dark #141414 hero into
+   #F7F5F0 paper body; ink #1A1A1A; one stamp-red accent;
+   verdict colors are semantic only. Zero gradients.
+   ============================================================ */
+:root {
+  /* --- the dark zone: hero stacks, topbar --- */
+  --dark:       #141414;   /* deep ink */
+  --dark-2:     #1D1D1B;   /* raised panel on ink */
+  --dark-line:  #2E2E2A;   /* hairline on ink */
+  --on-dark:    #F5F5F3;   /* warm off-white on ink */
+  --dim-dark:   #8A8A84;   /* grey on ink */
+
+  /* --- the light zone: paper editorial body --- */
+  --page:       #F7F5F0;   /* warm paper white */
+  --page-2:     #FFFFFF;   /* raised card on paper */
+  --line:       #E4E1DB;   /* hairline on paper */
+  --ink-text:   #1A1A1A;   /* near-black ink */
+  --dim:        #6E6B64;   /* warm grey on paper */
+
+  /* --- one accent + semantic verdicts --- */
+  --accent:     #B42625;   /* deep stamp red — interactive only */
+
+  --ok:         #4A8F6C;   --ok-deep:   #2F5F46;
+  --part:       #C0862F;   --part-deep: #8F6520;
+  --bad:        #C05A40;   --bad-deep:  #9A3F28;
+
+  --paper:      #FFFFFF;   /* sheet of paper (both zones) */
+  --paper-edge: #E7E3DA;   /* folded edge */
+
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans:  "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:  "IBM Plex Mono", Consolas, monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  background: var(--page);
+  color: var(--ink-text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--ink-text); color: var(--page-2); }
+
+a { color: inherit; }
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+
+/* fixed top bar — an ink frame over both zones */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  background: rgba(20,20,20,.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--dark-line);
+}
+.topbar .row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 16px 0;
+}
+.wordmark {
+  font-family: var(--serif);
+  font-size: 19px; font-weight: 600; letter-spacing: .01em;
+  text-decoration: none;
+  color: var(--on-dark);
+}
+.wordmark span { color: var(--accent); }
+.pilot-tag {
+  font-family: var(--mono); font-size: 12px; color: var(--dim-dark);
+  border: 1px solid var(--dark-line); padding: 3px 9px; border-radius: 999px;
+  text-decoration: none;
+}
+.pilot-tag:hover { color: var(--on-dark); border-color: var(--dim-dark); }
+
+/* act eyebrow — quiet, sentence case */
+.act-label {
+  font-family: var(--mono); font-size: 12px; color: var(--dim);
+  margin-bottom: 14px;
+}
+.act-label b { color: var(--ink-text); font-weight: 500; }
+.hero .act-label { color: var(--dim-dark); }
+.hero .act-label b { color: var(--on-dark); }
+
+/* ============================================================
+   ACT I — the paper (deep ink, the 3D stacks)
+   ============================================================ */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  background: var(--dark);
+  color: var(--on-dark);
+  display: grid;
+  grid-template-columns: minmax(360px, 5fr) 7fr;
+  align-items: center;
+  gap: 24px;
+  overflow: hidden;
+  padding-top: 70px;
+}
+
+.hero-copy { position: relative; z-index: 5; max-width: 480px; }
+
+.hero-copy h1 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(40px, 4.6vw, 60px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  margin-bottom: 22px;
+}
+.hero-copy .sub {
+  color: var(--dim-dark);
+  font-size: 17px;
+  max-width: 42ch;
+  margin-bottom: 34px;
+}
+.cta-row { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.btn-primary {
+  display: inline-block;
+  background: var(--page-2); color: var(--ink-text);
+  font-family: var(--sans); font-weight: 600; font-size: 15px;
+  text-decoration: none;
+  padding: 13px 26px;
+  border-radius: 3px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.45);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0,0,0,.5); }
+.btn-primary:active { transform: translateY(0); }
+.link-quiet {
+  color: var(--dim-dark); font-size: 15px; text-decoration: none;
+  border-bottom: 1px solid var(--dark-line);
+  padding-bottom: 2px;
+  transition: color .15s ease, border-color .15s ease;
+}
+.link-quiet:hover { color: var(--on-dark); border-color: var(--dim-dark); }
+.hero-foot { margin-top: 46px; color: var(--dim-dark); font-size: 13.5px; }
+.hero-foot b { color: var(--on-dark); font-weight: 500; }
+
+.scroll-hint {
+  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 7;
+  color: var(--dim-dark); font-family: var(--mono); font-size: 11px;
+  letter-spacing: .08em;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  text-decoration: none;
+}
+.scroll-hint .chev {
+  width: 14px; height: 14px;
+  border-right: 1.5px solid var(--dim-dark); border-bottom: 1.5px solid var(--dim-dark);
+  transform: rotate(45deg);
+  animation: nudge 2.2s ease-in-out infinite;
+}
+@keyframes nudge {
+  0%, 100% { transform: rotate(45deg) translate(0,0); opacity: .5; }
+  50%      { transform: rotate(45deg) translate(3px,3px); opacity: 1; }
+}
+
+/* ---- the 3D scene: white sheets in deep ink ---- */
+.scene {
+  position: absolute;
+  top: 70px; right: -4%; bottom: 0;
+  width: 62%;
+  perspective: 1150px;
+  perspective-origin: 50% 42%;
+  z-index: 1;
+  pointer-events: none;
+}
+.space { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.sheet { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; will-change: transform, filter, opacity; }
+.sheet-inner { transform-style: preserve-3d; animation: drift 9s ease-in-out infinite; }
+@keyframes drift {
+  0%, 100% { transform: translateY(0)    rotateZ(0deg); }
+  50%      { transform: translateY(-9px) rotateZ(.4deg); }
+}
+
+.ghost {
+  width: 330px; min-height: 430px;
+  background: var(--paper);
+  border-radius: 2px;
+  padding: 34px 30px;
+  box-shadow: 0 24px 50px rgba(0,0,0,.5);
+  color: var(--ink-text);
+  font-family: var(--serif);
+}
+.ghost .g-title { font-size: 15px; font-weight: 600; line-height: 1.3; margin-bottom: 12px; }
+.ghost .g-authors { font-family: var(--mono); font-size: 10px; color: #9B9588; margin-bottom: 18px; }
+.ghost .g-line { font-size: 11.5px; line-height: 1.75; color: #6B675C; opacity: .5; }
+
+/* the current paper: front of the stack, being verified */
+.paper-now {
+  width: 400px;
+  background: var(--paper);
+  color: var(--ink-text);
+  border-radius: 2px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.35) inset,
+    0 30px 60px rgba(0,0,0,.55);
+  padding: 30px 32px 36px;
+  font-family: var(--serif);
+}
+.paper-now .running-head {
+  font-family: var(--mono); font-size: 10px; color: #9B9588;
+  letter-spacing: .06em; margin-bottom: 14px;
+}
+.paper-now h2 { font-size: 19.5px; font-weight: 600; line-height: 1.25; letter-spacing: -0.005em; margin-bottom: 6px; }
+.paper-now .authors { font-family: var(--mono); font-size: 11px; color: #7B766A; margin-bottom: 16px; }
+.paper-now .rule { border: 0; border-top: 1px solid var(--paper-edge); margin-bottom: 16px; }
+.paper-now .abstract { font-size: 13px; line-height: 1.7; color: #4E4B42; }
+
+.hl { position: relative; color: var(--ink-text); white-space: nowrap; }
+.hl::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -2px;
+  height: 2px; background: var(--ok-deep);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .9s cubic-bezier(.25,.1,.25,1) .55s;
+}
+body.loaded .hl::after { transform: scaleX(1); }
+
+.evidence {
+  margin-top: 18px;
+  border: 1px solid var(--paper-edge);
+  border-left: 3px solid var(--ok-deep);
+  background: #F7F5F0;
+  padding: 12px 14px 13px;
+  border-radius: 2px;
+}
+.evidence .ev-label { font-family: var(--mono); font-size: 10px; letter-spacing: .05em; color: var(--ok-deep); margin-bottom: 5px; }
+.evidence .ev-text { font-family: var(--serif); font-style: italic; font-size: 12.5px; line-height: 1.6; color: #3E3B33; }
+
+.stamp {
+  position: absolute;
+  right: -14px; bottom: 30px;
+  font-family: var(--mono); font-weight: 500;
+  font-size: 15px; letter-spacing: .18em;
+  color: var(--ok-deep);
+  border: 2.5px solid var(--ok-deep);
+  border-radius: 3px;
+  padding: 6px 13px 5px;
+  transform: rotate(-7deg) scale(1.9);
+  opacity: 0;
+  mix-blend-mode: multiply;
+  background: rgba(47,95,70,.05);
+}
+body.loaded .stamp {
+  opacity: .92;
+  transform: rotate(-7deg) scale(1);
+  transition:
+    transform .28s cubic-bezier(.2,2.2,.4,.9) 1.35s,
+    opacity .12s ease 1.35s;
+}
+
+.near-sheet {
+  position: absolute;
+  width: 300px;
+  left: -6%; bottom: -14%;
+  background: #262623;
+  border-radius: 2px;
+  filter: blur(5px);
+  opacity: .9;
+  transform: rotateZ(-8deg);
+  box-shadow: 0 30px 60px rgba(0,0,0,.6);
+  z-index: 6;
+  padding: 30px;
+}
+.near-sheet::before {
+  content: "";
+  display: block; height: 8px; width: 60%;
+  background: #38382F; border-radius: 1px; margin-bottom: 14px;
+}
+.near-sheet .n-line { height: 5px; background: #303027; border-radius: 1px; margin-bottom: 9px; }
+.near-sheet .n-line:nth-child(odd) { width: 92%; }
+.near-sheet .n-line:nth-child(even) { width: 78%; }
+
+/* ============================================================
+   ACT II — the model (paper-white editorial body)
+   ============================================================ */
+.act-model { padding: 140px 0 60px; position: relative; }
+.act-model .intro { max-width: 560px; margin-bottom: 80px; }
+.act-model h2 {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(30px, 3.4vw, 42px); line-height: 1.15;
+  letter-spacing: -0.008em; margin: 8px 0 14px;
+}
+.act-model .lede { color: var(--dim); max-width: 48ch; }
+
+.stage {
+  max-width: 680px;
+  margin: 0 auto 90px;
+  opacity: 0;
+  transform: translateY(34px);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.3,1);
+}
+.stage.in-view { opacity: 1; transform: translateY(0); }
+
+.flow-line {
+  display: block;
+  margin: -58px auto 34px;
+  width: 2px; height: 90px;
+  opacity: 0;
+  transition: opacity .8s ease .4s;
+}
+.flow-line.in-view { opacity: 1; }
+.flow-line::before {
+  content: "";
+  display: block; width: 2px; height: 100%;
+  background-image: linear-gradient(var(--dim) 40%, transparent 40%);
+  background-size: 2px 10px;
+}
+
+.stage h3 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.stage .s-note { font-size: 14px; color: var(--dim); max-width: 50ch; margin-bottom: 22px; }
+
+/* stage visuals: white cards on paper, ink frame */
+.stage-visual {
+  background: var(--page-2);
+  color: var(--ink-text);
+  border: 1.5px solid var(--ink-text);
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 rgba(26,26,26,.08);
+  padding: 26px 30px;
+  font-family: var(--serif);
+  position: relative;
+}
+.stage-visual .sv-tag {
+  position: absolute; top: -11px; left: 22px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+  background: var(--ink-text); color: var(--page-2);
+  border: 1px solid var(--ink-text);
+  padding: 2px 9px; border-radius: 999px;
+}
+
+/* stage 1: papers → claims */
+.src-para { font-size: 15px; line-height: 1.9; color: #3E3B33; }
+.claim-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip {
+  font-family: var(--sans); font-size: 12.5px; line-height: 1.4;
+  border: 1.5px solid var(--ink-text);
+  border-radius: 999px;
+  padding: 5px 14px;
+  background: transparent;
+  opacity: 0; transform: translateY(10px) scale(.9);
+  transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.3,1.2);
+}
+.in-view .chip { opacity: 1; transform: translateY(0) scale(1); }
+.in-view .chip:nth-child(1) { transition-delay: .35s; }
+.in-view .chip:nth-child(2) { transition-delay: .5s; }
+.in-view .chip:nth-child(3) { transition-delay: .65s; }
+.chip.hedged { border-style: dashed; }
+
+/* stage 2: retrieval — beam over a page */
+.ret-page { position: relative; padding: 4px 0; }
+.ret-page .r-line { height: 7px; border-radius: 1px; background: #E7E3DA; margin-bottom: 11px; opacity: .9; }
+.ret-page .r-line:nth-child(odd)  { width: 94%; }
+.ret-page .r-line:nth-child(even) { width: 81%; }
+.ret-page .r-line.hit { background: var(--ok); opacity: .35; position: relative; }
+.ret-page .r-line.hit::after {
+  content: "";
+  position: absolute; left: 0; top: -3px; height: 13px;
+  width: 0;
+  background: rgba(74,143,108,.15);
+  border-left: 2px solid var(--ok-deep);
+  transition: width .8s cubic-bezier(.2,.8,.3,1) .5s;
+}
+.in-view .r-line.hit::after { width: 100%; }
+.ret-page .pg-ref {
+  font-family: var(--mono); font-size: 10.5px; color: #9B9588;
+  margin-top: 8px;
+}
+
+/* stage 3: the judge box */
+.judge-box {
+  border: 1.5px solid var(--ink-text);
+  border-radius: 3px;
+  padding: 18px 22px;
+  position: relative;
+}
+.judge-box .j-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: #7B766A; margin-bottom: 12px; }
+.judge-box .j-meter { height: 10px; border: 1.5px solid var(--ink-text); border-radius: 999px; overflow: hidden; position: relative; }
+.judge-box .j-meter .fill {
+  position: absolute; inset: 0 auto 0 0; width: 0;
+  background: var(--ok);
+  transition: width 1s cubic-bezier(.2,.8,.3,1) .55s;
+}
+.in-view .j-meter .fill { width: 87%; }
+.judge-box .j-out {
+  margin-top: 12px; font-family: var(--sans); font-size: 13px; color: #3E3B33;
+}
+.judge-box .j-out b { font-weight: 600; color: var(--ok-deep); }
+
+/* stage 4: the agentic retry router */
+.router-box {
+  border: 1.5px dashed var(--part-deep);
+  border-radius: 3px;
+  padding: 18px 22px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.router-box .rt-verdict {
+  color: var(--part-deep);
+  letter-spacing: .05em;
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+.router-box .rt-verdict span { color: var(--dim); font-weight: 400; letter-spacing: 0; }
+.router-box .rt-row {
+  display: flex; align-items: baseline; gap: 14px;
+  padding: 8px 0;
+}
+.router-box .rt-label {
+  font-size: 10px; color: var(--dim);
+  min-width: 62px;
+}
+.router-box .rt-q {
+  font-family: var(--sans); font-size: 13px; color: #3E3B33; line-height: 1.5;
+}
+.router-box .rt-arrow {
+  color: var(--part-deep); font-size: 11px;
+  padding: 2px 0 6px 76px;
+}
+.router-box .rt-final { color: var(--ok-deep); margin: 14px 0 0; }
+.router-box .rt-final span { color: var(--dim); font-weight: 400; letter-spacing: 0; }
+
+/* ============================================================
+   ACT III — the verdicts
+   ============================================================ */
+.act-verdicts { padding: 120px 0 80px; }
+.act-verdicts .intro { max-width: 560px; margin: 0 auto 70px; text-align: left; }
+.act-verdicts h2 {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(30px, 3.4vw, 42px); line-height: 1.15;
+  margin: 8px 0 14px;
+}
+.act-verdicts .lede { color: var(--dim); max-width: 48ch; }
+
+.verdict-list { display: flex; flex-direction: column; gap: 40px; max-width: 780px; margin: 0 auto; }
+.verdict-card {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 40px;
+  align-items: center;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.3,1);
+}
+.verdict-card.in-view { opacity: 1; transform: translateY(0); }
+
+.v-stamp-wrap { position: relative; height: 150px; }
+.v-stamp {
+  position: absolute; top: 50%; left: 50%;
+  font-family: var(--mono); font-weight: 500;
+  font-size: 15px; letter-spacing: .14em;
+  border: 3px solid;
+  border-radius: 4px;
+  padding: 12px 18px 10px;
+  white-space: nowrap;
+  transform: translate(-50%,-50%) scale(2.2) rotate(0deg);
+  opacity: 0;
+  transition:
+    transform .3s cubic-bezier(.2,2.1,.4,.9),
+    opacity .12s ease;
+}
+.verdict-card.in-view .v-stamp {
+  opacity: .95;
+  transform: translate(-50%,-50%) scale(1) rotate(var(--tilt, -7deg));
+  transition-delay: .25s;
+}
+.v-stamp.v-ok   { color: var(--ok-deep);   border-color: var(--ok-deep);   --tilt: -7deg; }
+.v-stamp.v-part { color: var(--part-deep); border-color: var(--part-deep); --tilt: 3deg; }
+.v-stamp.v-bad  { color: var(--bad-deep);  border-color: var(--bad-deep);  --tilt: -4deg; }
+
+.v-body h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+.v-body .v-what { font-size: 14.5px; color: var(--dim); margin-bottom: 14px; max-width: 52ch; }
+.v-body .v-eg {
+  border-left: 3px solid;
+  padding: 2px 0 2px 16px;
+}
+.v-body .v-eg .src { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-bottom: 5px; }
+.v-body .v-eg .q {
+  font-family: var(--serif); font-style: italic;
+  font-size: 14px; line-height: 1.6; color: var(--ink-text);
+}
+.verdict-card.vc-ok   .v-eg { border-color: var(--ok); }
+.verdict-card.vc-part .v-eg { border-color: var(--part); }
+.verdict-card.vc-bad  .v-eg { border-color: var(--bad); }
+
+/* ============================================================
+   ACT IV — the project today
+   ============================================================ */
+.act-status { padding: 120px 0 100px; border-top: 1px solid var(--line); }
+.act-status h2 {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(30px, 3.4vw, 42px); line-height: 1.15;
+  margin: 8px 0 30px;
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 40px 56px;
+}
+.status-col h3 {
+  font-family: var(--mono); font-size: 12.5px; font-weight: 500;
+  letter-spacing: .1em;
+  margin-bottom: 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+.status-col .tick { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.status-col.s-now   h3 { color: var(--ok-deep); }
+.status-col.s-now   .tick { background: var(--ok); }
+.status-col.s-next  h3 { color: var(--part-deep); }
+.status-col.s-next  .tick { background: var(--part); }
+.status-col.s-later h3 { color: var(--dim); }
+.status-col.s-later .tick { background: transparent; border: 1.5px solid var(--dim); }
+
+.status-col ul { list-style: none; }
+.status-col li {
+  font-size: 14.5px; color: var(--ink-text);
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.status-col li .li-sub { display: block; font-size: 13px; color: var(--dim); margin-top: 2px; }
+
+.week-note {
+  margin-top: 64px;
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 30px;
+  border: 1.5px solid var(--ink-text);
+  border-radius: 4px;
+  padding: 26px 30px;
+  background: var(--page-2);
+  box-shadow: 6px 6px 0 rgba(26,26,26,.08);
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.3,1);
+}
+.week-note.in-view { opacity: 1; transform: translateY(0); }
+.week-note .wk {
+  font-family: var(--mono); font-size: 12px; color: var(--part-deep);
+  letter-spacing: .08em; padding-top: 3px;
+}
+.week-note p { font-size: 14.5px; color: var(--ink-text); max-width: 62ch; }
+.week-note p b { color: var(--part-deep); font-weight: 600; }
+
+/* footer */
+footer { border-top: 1px solid var(--line); padding: 44px 0 60px; }
+.foot-row {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 24px; flex-wrap: wrap;
+}
+.foot-row .fine { color: var(--dim); font-size: 13.5px; }
+.legend { display: flex; gap: 20px; font-size: 12.5px; color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.d-ok { background: var(--ok); }
+.dot.d-part { background: var(--part); }
+.dot.d-bad { background: var(--bad); }
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 96px; }
+  .hero-copy { max-width: 620px; z-index: 7; }
+  .scene { position: relative; width: 100%; right: 0; height: 470px; perspective: 900px; top: 0; }
+  .near-sheet { display: none; }
+  .scroll-hint { display: none; }
+  .verdict-card { grid-template-columns: 1fr; gap: 18px; }
+  .v-stamp-wrap { height: 74px; }
+  .v-stamp { position: static; transform: scale(1) rotate(var(--tilt,-7deg)); display: inline-block; opacity: .95; margin-left: 0; }
+  .verdict-card.in-view .v-stamp { transform: scale(1) rotate(var(--tilt,-7deg)); }
+  .status-grid { grid-template-columns: 1fr; gap: 34px; }
+  .week-note { grid-template-columns: 1fr; gap: 10px; }
+}
+@media (max-width: 480px) {
+  .paper-now { width: 300px; padding: 22px; }
+  .ghost { width: 260px; }
+  .scene { height: 420px; }
+  .stage-visual { padding: 20px 18px; }
+}
+
+/* ============================================================
+   Reduced motion — everything at its final state
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .sheet-inner { animation: none; }
+  .hl::after { transform: scaleX(1); transition: none; }
+  .stamp { opacity: .92; transform: rotate(-7deg) scale(1); transition: none; }
+  .btn-primary:hover { transform: none; }
+  .scroll-hint .chev { animation: none; }
+  .stage, .flow-line, .verdict-card, .week-note { opacity: 1; transform: none; transition: none; }
+  .chip { opacity: 1; transform: none; transition: none; }
+  .ret-page .r-line.hit::after { width: 100%; transition: none; }
+  .judge-box .j-meter .fill { width: 87%; transition: none; }
+  .v-stamp { opacity: .95; transform: translate(-50%,-50%) scale(1) rotate(var(--tilt,-7deg)); transition: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="wrap row">
+    <a class="wordmark" href="#top">Citation<span>Guard</span></a>
+    <a class="pilot-tag" href="#status">v0.2 · week 3</a>
+  </div>
+</nav>
+
+<!-- ================= ACT I : THE PAPER ================= -->
+<header class="hero wrap" id="top">
+  <div class="hero-copy">
+    <div class="act-label"><b>Act i</b> · the paper</div>
+    <h1>Does the paper actually say&nbsp;that?</h1>
+    <p class="sub">
+      CitationGuard checks every claim in your literature review against the
+      papers you cite — and returns the exact passage, the page number,
+      and a verdict you can defend.
+    </p>
+    <div class="cta-row">
+      <a class="btn-primary" href="#model">Follow one claim through</a>
+      <a class="link-quiet" href="#status">What it can do today</a>
+    </div>
+    <p class="hero-foot">
+      <b>Runs on your own machine.</b> Measured on an 80-claim golden set:
+      85% lenient accuracy, every verdict traced to a page in the cited paper.
+    </p>
+  </div>
+
+  <div class="scene" aria-hidden="true">
+    <div class="space" id="space">
+      <div class="sheet" data-x="-160" data-y="-40"  data-z="-2300" data-rx="6"  data-ry="-14" data-o=".22">
+        <div class="sheet-inner"><div class="ghost">
+          <div class="g-title">Sparse attention training under memory constraints</div>
+          <div class="g-authors">L. Hartmann · K. Osei · preprint 2024</div>
+          <div class="g-line">We study the trade-off between attention sparsity and downstream accuracy in long-document settings, and propose a budgeted training schedule…</div>
+        </div></div>
+      </div>
+      <div class="sheet" data-x="150"  data-y="60"   data-z="-1750" data-rx="-4" data-ry="10"  data-o=".32">
+        <div class="sheet-inner"><div class="ghost">
+          <div class="g-title">On the stability of instruction-tuned evaluators</div>
+          <div class="g-authors">S. Whitfield · R. Anand · EMNLP 2023</div>
+          <div class="g-line">Evaluators tuned on human preferences drift under distribution shift. We quantify drift across four domains and…</div>
+        </div></div>
+      </div>
+      <div class="sheet" data-x="-210" data-y="110"  data-z="-1200" data-rx="8"  data-ry="-8"  data-o=".42">
+        <div class="sheet-inner"><div class="ghost">
+          <div class="g-title">Citation practice in machine learning surveys</div>
+          <div class="g-authors">J. Moreau · P. Tanaka · JASIST 2022</div>
+          <div class="g-line">We audit 400 survey articles and find that a substantial fraction of cited claims are not supported by the cited source…</div>
+        </div></div>
+      </div>
+      <div class="sheet" data-x="230"  data-y="-130" data-z="-850"  data-rx="-7" data-ry="14"  data-o=".55">
+        <div class="sheet-inner"><div class="ghost">
+          <div class="g-title">Dense retrieval for scientific claim verification</div>
+          <div class="g-authors">M. Ilyas · D. Kovač · SIGIR 2024</div>
+          <div class="g-line">Specter-based dense retrieval achieves competitive recall against lexical baselines on SciFact…</div>
+        </div></div>
+      </div>
+      <div class="sheet" data-x="-90"  data-y="-150" data-z="-480"  data-rx="5"  data-ry="-6"  data-o=".72">
+        <div class="sheet-inner"><div class="ghost">
+          <div class="g-title">Decomposing compound scientific claims</div>
+          <div class="g-authors">F. Berger · A. Nwosu · arXiv 2025</div>
+          <div class="g-line">Compound claims verify poorly as units. We introduce a decomposition protocol that splits…</div>
+        </div></div>
+      </div>
+
+      <div class="sheet" data-x="10" data-y="0" data-z="40" data-rx="1.5" data-ry="-4" data-o="1">
+        <div class="sheet-inner">
+          <article class="paper-now">
+            <div class="running-head">J. MACH. LEARN. RES. 24 (2023) · VERIFIED COPY</div>
+            <h2>Retrieval-augmented verification of scientific claims</h2>
+            <div class="authors">D. Okafor · M. Lindqvist · S. Reddy</div>
+            <hr class="rule">
+            <p class="abstract">
+              …In contrast to end-to-end generation, we verify claims against
+              retrieved evidence directly. Across three benchmarks,
+              <span class="hl">claim-level verification outperforms end-to-end
+              generation</span>, with the largest gains on unsupported claims…
+            </p>
+            <div class="evidence">
+              <div class="ev-label">EVIDENCE · P. 5, §4.2</div>
+              <div class="ev-text">
+                Claim-level verification improved label accuracy by 9.2 points
+                over end-to-end generation, and by 14.1 points on the
+                unsupported subset.
+              </div>
+            </div>
+            <span class="stamp">SUPPORTED</span>
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="near-sheet" aria-hidden="true">
+      <div class="n-line"></div><div class="n-line"></div>
+      <div class="n-line"></div><div class="n-line"></div>
+      <div class="n-line"></div><div class="n-line"></div>
+    </div>
+  </div>
+
+  <a class="scroll-hint" href="#model" aria-label="Scroll to the model">
+    keep scrolling
+    <span class="chev"></span>
+  </a>
+</header>
+
+<!-- ================= ACT II : THE MODEL ================= -->
+<section class="act-model" id="model">
+  <div class="wrap">
+    <div class="intro">
+      <div class="act-label"><b>Act ii</b> · the model</div>
+      <h2>One claim’s trip through the machine.</h2>
+      <p class="lede">
+        Every sentence of your review travels this route alone — split apart,
+        searched for, judged against the paper it cites, and searched again
+        with a smarter query when the evidence comes back weak.
+      </p>
+    </div>
+
+    <div class="stage reveal">
+      <div class="stage-visual">
+        <span class="sv-tag">CLAIM EXTRACTION</span>
+        <h3>Your paragraph becomes claims</h3>
+        <p class="s-note">Each factual statement is split out with its hedges intact — “may improve” never becomes “improves”.</p>
+        <p class="src-para">
+          Cross-encoder rerankers <b>consistently</b> outperform single-vector
+          retrievers on scientific corpora.
+        </p>
+        <div class="claim-chips" aria-hidden="true">
+          <span class="chip">rerankers outperform single-vector retrievers</span>
+          <span class="chip">this holds on scientific corpora</span>
+          <span class="chip hedged">“consistently” — hedge kept</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-line reveal" aria-hidden="true"></div>
+
+    <div class="stage reveal">
+      <div class="stage-visual">
+        <span class="sv-tag">RETRIEVAL · CITED PAPER ONLY</span>
+        <h3>The cited paper is searched, twice if needed</h3>
+        <p class="s-note">Semantic and keyword search, restricted to the paper the claim actually cites — with page numbers attached to every passage.</p>
+        <div class="ret-page" aria-hidden="true">
+          <div class="r-line"></div>
+          <div class="r-line"></div>
+          <div class="r-line hit"></div>
+          <div class="r-line"></div>
+          <div class="r-line hit"></div>
+          <div class="r-line"></div>
+          <div class="r-line"></div>
+          <div class="pg-ref">MATCHES · KARPUKHIN ET AL. 2022 · PP. 6–7, §5.1</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-line reveal" aria-hidden="true"></div>
+
+    <div class="stage reveal">
+      <div class="stage-visual">
+        <span class="sv-tag">NLI VERDICT</span>
+        <h3>A verifier reads the evidence</h3>
+        <p class="s-note">A model trained for fact verification — not a chatbot — scores the claim against each retrieved passage and owns the final label.</p>
+        <div class="judge-box">
+          <div class="j-row"><span>CLAIM vs EVIDENCE · P. 6</span><span>ENTAILMENT</span></div>
+          <div class="j-meter"><div class="fill"></div></div>
+          <p class="j-out">Evidence supports the comparison, <b>not</b> “consistently” — 2 of 4 datasets agree.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-line reveal" aria-hidden="true"></div>
+
+    <div class="stage reveal">
+      <div class="stage-visual">
+        <span class="sv-tag">AGENTIC RETRY · WHEN EVIDENCE IS WEAK</span>
+        <h3>The router takes one more look</h3>
+        <p class="s-note">Only when the verdict lands in the uncertain middle band, a small language model rewrites the search query and the paper is searched again. It never labels — it only changes what evidence the judge sees.</p>
+        <div class="router-box" aria-hidden="true">
+          <div class="rt-verdict">VERDICT · PARTIALLY SUPPORTED <span>— uncertain, worth one retry</span></div>
+          <div class="rt-row">
+            <span class="rt-label">QUERY v1</span>
+            <span class="rt-q">rerankers versus single-vector retrieval</span>
+          </div>
+          <div class="rt-arrow">↓ rewritten by a 1.5B router</div>
+          <div class="rt-row">
+            <span class="rt-label">QUERY v2</span>
+            <span class="rt-q">cross-encoder reranking wins per-domain NDCG@10 comparison</span>
+          </div>
+          <div class="rt-verdict rt-final">RE-JUDGED · SUPPORTED <span>— found the results table, p. 8</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ACT III : THE VERDICTS ================= -->
+<section class="act-verdicts" id="verdicts">
+  <div class="wrap">
+    <div class="intro">
+      <div class="act-label"><b>Act iii</b> · the verdicts</div>
+      <h2>Three ways it can land.</h2>
+      <p class="lede">Each verdict comes with the paper, the page, and the quoted passage — so you can check the machine’s work.</p>
+    </div>
+
+    <div class="verdict-list">
+      <div class="verdict-card vc-ok reveal">
+        <div class="v-stamp-wrap"><span class="v-stamp v-ok">SUPPORTED</span></div>
+        <div class="v-body">
+          <h3>The evidence backs it</h3>
+          <p class="v-what">Every part of the claim is entailed by a passage in the cited paper.</p>
+          <div class="v-eg">
+            <div class="src">Lewis et al., 2020 · p. 6</div>
+            <div class="q">Grounding generation in retrieved passages reduces hallucinated facts relative to parametric baselines.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict-card vc-part reveal">
+        <div class="v-stamp-wrap"><span class="v-stamp v-part">PARTIALLY SUPPORTED</span></div>
+        <div class="v-body">
+          <h3>Some of it holds</h3>
+          <p class="v-what">The direction is right, but a hedge, scope, or number is stronger than the paper allows.</p>
+          <div class="v-eg">
+            <div class="src">Karpukhin et al., 2022 · pp. 6–7</div>
+            <div class="q">Rerankers beat single-vector retrieval on 2 of 4 scientific datasets; the margin reverses on ChemDex.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict-card vc-bad reveal">
+        <div class="v-stamp-wrap"><span class="v-stamp v-bad">UNSUPPORTED</span></div>
+        <div class="v-body">
+          <h3>The paper doesn’t say it</h3>
+          <p class="v-what">Nothing in the cited paper entails the claim — with a suggested rewrite that the evidence does support.</p>
+          <div class="v-eg">
+            <div class="src">No passage in [2] supports this</div>
+            <div class="q">The paper reports a 21% error reduction at 70B — not elimination. Try: “substantially reduces factual errors”.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ACT IV : THE PROJECT TODAY ================= -->
+<section class="act-status" id="status">
+  <div class="wrap">
+    <div class="act-label"><b>Act iv</b> · the project today</div>
+    <h2>Where CitationGuard stands.</h2>
+
+    <div class="status-grid">
+      <div class="status-col s-now">
+        <h3><i class="tick"></i>Runs today</h3>
+        <ul>
+          <li>Paper ingestion<span class="li-sub">column-aware PDF extraction → sections, page numbers</span></li>
+          <li>Claim-level verdicts<span class="li-sub">Supported / Partially / Unsupported with page-level evidence</span></li>
+          <li>Hybrid retrieval, cited paper only<span class="li-sub">semantic + keyword search fused, local models, your GPU</span></li>
+          <li>Measured on an 80-claim golden set<span class="li-sub">85% lenient accuracy, McNemar-tested arm comparison</span></li>
+        </ul>
+      </div>
+      <div class="status-col s-next">
+        <h3><i class="tick"></i>In progress</h3>
+        <ul>
+          <ul>
+          <li>Agentic retry loop<span class="li-sub">a 1.5B router rewrites the query when the judge is uncertain — 73.8% strict accuracy after controlled decomposition</span></li>
+          <li>Report export<span class="li-sub">claim–evidence tables, ready for a doc</span></li>
+          <li>Public evaluation dataset<span class="li-sub">~300 labelled student-review claims</span></li>
+        </ul>
+      </div>
+      <div class="status-col s-later">
+        <h3><i class="tick"></i>Planned</h3>
+        <ul>
+          <li>Web dashboard<span class="li-sub">upload, verify, export — no code</span></li>
+          <li>Research write-up<span class="li-sub">benchmarked against six baselines, significance-tested</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="week-note reveal">
+      <div class="wk">WEEK 3 / 8</div>
+      <p>
+        The agentic loop is running. The first attempt taught a real lesson:
+        retrying <b>until the verdict says “supported”</b> manufactured false
+        positives. With a <b>symmetric stop rule</b> — retry only while the judge
+        is uncertain — the controlled agent arm reaches 73.8% strict accuracy
+        (85% lenient), and the finding is the headline: <b>how an agentic loop
+        stops matters more than how it searches.</b>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <div class="foot-row">
+    <p class="fine">CitationGuard — an open student research project.
+    Built to be audited, not just used.</p>
+    <div class="legend" aria-label="Verdict legend">
+      <span><i class="dot d-ok"></i>Supported</span>
+      <span><i class="dot d-part"></i>Partially</span>
+      <span><i class="dot d-bad"></i>Unsupported</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   1. the 3D stacks (Act I) — scroll dolly + pointer tilt
+   2. the scroll story (Acts II–IV) — IntersectionObserver
+   ============================================================ */
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.body.classList.add("loaded");   // Act I: claim underline + stamp
+
+  /* ---- 1. the stacks ---- */
+  var space = document.getElementById("space");
+  if (space && !reduce) {
+    var sheets = [].map.call(space.querySelectorAll(".sheet"), function (el) {
+      return {
+        el: el,
+        x: parseFloat(el.dataset.x), y: parseFloat(el.dataset.y),
+        z: parseFloat(el.dataset.z),
+        rx: parseFloat(el.dataset.rx), ry: parseFloat(el.dataset.ry),
+        o: parseFloat(el.dataset.o)
+      };
+    });
+
+    var DILLY_RANGE = 1900, rotX = 0, rotY = 0, dolly = 0, ticking = false;
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function render() {
+      ticking = false;
+      space.style.transform =
+        "translateZ(" + dolly.toFixed(1) + "px)" +
+        " rotateX(" + rotX.toFixed(2) + "deg)" +
+        " rotateY(" + rotY.toFixed(2) + "deg)";
+      for (var i = 0; i < sheets.length; i++) {
+        var s = sheets[i];
+        var zEff = s.z + dolly;
+        // deep ink zone: far sheets blur and sink into the dark
+        var blur = clamp((-zEff - 80) / 380, 0, 6);
+        var fade = clamp(1 - (-zEff - 120) / 2400, 0.08, 1);
+        var gone = zEff > 420 ? 0 : s.o * fade;
+        s.el.style.transform =
+          "translate(-50%, -50%)" +
+          " translate3d(" + s.x + "px," + s.y + "px," + s.z + "px)" +
+          " rotateX(" + s.rx + "deg) rotateY(" + s.ry + "deg)";
+        s.el.style.filter = "blur(" + blur.toFixed(2) + "px)";
+        s.el.style.opacity = gone.toFixed(3);
+        s.el.style.zIndex = Math.round(1000 + s.z / 10);
+      }
+    }
+    function request() { if (!ticking) { ticking = true; requestAnimationFrame(render); } }
+
+    window.addEventListener("scroll", function () {
+      var p = clamp(window.scrollY / window.innerHeight, 0, 1);
+      dolly = p * DILLY_RANGE;
+      request();
+    }, { passive: true });
+
+    window.addEventListener("pointermove", function (e) {
+      if (window.innerWidth < 960) return;
+      rotY = ((e.clientX / window.innerWidth) - 0.5) * 6;
+      rotX = ((e.clientY / window.innerHeight) - 0.5) * -4;
+      request();
+    }, { passive: true });
+
+    request();
+  }
+
+  /* ---- 2. the scroll story ---- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in-view");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.35 });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add("in-view"); });
+  }
+})();
+</script>
+</body>
+</html>

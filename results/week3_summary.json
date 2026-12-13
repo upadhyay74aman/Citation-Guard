@@ -1,0 +1,42 @@
+{
+  "arms": [
+    {
+      "name": "Arm A - no retry",
+      "accuracy": 0.7125,
+      "accuracy_lenient": 0.85,
+      "macro_f1": 0.6476063038953316,
+      "flag_f1": 0.7857142857142858
+    },
+    {
+      "name": "Arm B - rule retry",
+      "accuracy": 0.725,
+      "accuracy_lenient": 0.85,
+      "macro_f1": 0.6585161542788662,
+      "flag_f1": 0.7951807228915663
+    },
+    {
+      "name": "Arm C - agent retry",
+      "accuracy": 0.7375,
+      "accuracy_lenient": 0.85,
+      "macro_f1": 0.6697718068388666,
+      "flag_f1": 0.8048780487804879
+    }
+  ],
+  "mcnemar": {
+    "A_vs_B": {
+      "n01": 1,
+      "n10": 0,
+      "p_value": 1.0
+    },
+    "A_vs_C": {
+      "n01": 2,
+      "n10": 0,
+      "p_value": 0.5
+    },
+    "B_vs_C": {
+      "n01": 1,
+      "n10": 0,
+      "p_value": 1.0
+    }
+  }
+}

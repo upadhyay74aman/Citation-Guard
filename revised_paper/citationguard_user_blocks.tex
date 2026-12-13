@@ -1,0 +1,142 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{graphicx}
+
+\title{CitationGuard: Evidence-Linked Claim Verification with Hybrid Retrieval and a Learned Decision Layer}
+\author{%
+\begin{tabular}{ccc}
+\begin{minipage}[t]{0.30\textwidth}\centering
+\textbf{Aman Upadhyay}\par\footnotesize Department of Computer Science and Artificial Intelligence\par KIET Group of Institutions\par Delhi-NCR, Ghaziabad, India
+\end{minipage} &
+\begin{minipage}[t]{0.30\textwidth}\centering
+\textbf{Akul Sharma}\par\footnotesize Department of Computer Science and Artificial Intelligence\par KIET Group of Institutions\par Delhi-NCR, Ghaziabad, India
+\end{minipage} &
+\begin{minipage}[t]{0.30\textwidth}\centering
+\textbf{Aman Singh Yadav}\par\footnotesize Department of Computer Science and Artificial Intelligence\par KIET Group of Institutions\par Delhi-NCR, Ghaziabad, India
+\end{minipage} \\
+\begin{minipage}[t]{0.30\textwidth}\centering
+\textbf{Alok Verma}\par\footnotesize Department of Computer Science and Artificial Intelligence\par KIET Group of Institutions\par Delhi-NCR, Ghaziabad, India
+\end{minipage} &
+\begin{minipage}[t]{0.30\textwidth}\centering
+\textbf{Akash}\par\footnotesize Department of Computer Science and Artificial Intelligence\par KIET Group of Institutions\par Delhi-NCR, Ghaziabad, India
+\end{minipage} &
+\begin{minipage}[t]{0.30\textwidth}\centering
+\textbf{Umang Kant}\par\footnotesize Project Mentor\par Department of Computer Science and Artificial Intelligence\par KIET Group of Institutions\par Delhi-NCR, Ghaziabad, India
+\end{minipage}
+\end{tabular}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Literature reviews may inaccurately summarize cited papers in a number of ways, such as making generalizations that are not supported, altering reported numbers, or incorrectly citing authors. CitationGuard is a local prototype which checks the evidence in the cited paper and returns supported, partially supported or unsupported verdict along with a set of page-level evidence. It does this via the BM25 and BGE-small dense retrieval methods, whose rankings are combined by reciprocal-rank fusion, followed by scoring each claim–evidence pair with a frozen DeBERTa-NLI model. A Logistic Regression layer was also trained to take a final decision based on the verifier's scores and other features which are based on the type of evidence. Pilot: 80 claims from 5 papers with no-retry pipeline: 71.3\% strict accuracy and 0.648 macro-F1. Although the accuracy of the Qwen-assisted retry arm achieved 73.8\% and macro-F1 of 0.670, there was no statistical difference found between the two arms (exact McNemar $p=0.50$). With nested cross validation, the learned layer scored 70.0\% and 0.616 macro F1, which is lower than the baseline values of the rule-based layer. Parts of this dataset are synthetic, and due to the limited number of entries, these results are not able to give any guarantee of generalization or of a benefit from supervised decision learning.
+\end{abstract}
+
+\begin{IEEEkeywords}
+The applications include both scientific claim verification and information retrieval as well as natural language inference and evidence attribution and hybrid retrieval.
+\end{IEEEkeywords}
+
+This paper presents a local prototype for claim verification that combines evidence retrieval and a trained decision layer.
+
+\section{Introduction}
+
+Literature reviews frequently extracts information from research papers, and the write-up of a study may not be foundational to a particular claim, or might not even support the claim. To check a claim, it is necessary to locate the appropriate quotation and determine its meaning in comparison to that of the review sentence. CitationGuard compares against a limited set of research PDFs provided by the user. For each claim it only search the case cited and it returns a 3-way judgement, along with the page, the section and the quote selected.
+
+We deal with two research questions. (1): How does a HYBRID LEXICAL DENSE RETRIEVER AND NLI MODEL work with five papers in the information-retrieval and NLP area? (2): Does adding a layer of small decision tasks, which are supervised by only a few examples, or query-rewriting by Qwen, improve verdict quality? We demonstrate an implemented prototype and make an exploratory comparison on a subset of claims. This set is not intended to present a new retrieval algorithm, nor is this set considered to be a wide-based benchmark.
+
+\section{Related Work}
+
+BM25 is a classic probabilistic retrieval method that is explained in Robertson and Zaragoza's framework of relevance \cite{robertson2009}. Dense Passage Retrieval builds an encoder for queries and passages in open domain QA \cite{karpukhin2020}; ColBERT's encoder is designed to rank passages using token-level interaction at the end \cite{khattab2020}. RAG juxtaposes a parametric generator with memory that is recovered from a non-parametric memory, \cite{lewis2020}. The use of citation information is used to learn representations of scientific documents by SPECTER \cite{cohan2020}. This is the first time CitationGuard's source collection occurs as five papers. CitationGuard does not reproduce their full retrieval systems.
+
+The system is based on BGE-small-en-v1.5 \cite{bge2023} for dense embeddings. It combines ranked lists with reciprocal-rank fusion (RRF) \cite{cormack2009} and a DeBERTa based model for NLI checkpoint trained with MNLI, FEVER-NLI and ANLI data \cite{he2020,laurer2021,williams2018,thorne2018,nie2020}. Qwen2.5 tweaks queries in the agentic arm, \cite{qwen2024}. Such trained models are used for inference and only the light-weight final decision probe is fit on project labels.
+
+If the evidence and claims are already verified as in an existing pipeline, then evidence can also be retrieved. Multi-format data, mainly relying on evidence information, were introduced for the large general-domain benchmark FEVER \cite{thorne2018} and for the scientific claims and evidence-bearing abstracts benchmark SciFact \cite{wadden2020}. MultiVerS was later extended to deal with full-document context and larger retrieval collections in \cite{wadden2022}, while SciFact-Open was done in \cite{scifactopen2022}. RARR generates and updates (Revise) text, Corrective RAG assesses poor retrieval and reacts to it. These works are related to CitationGuard's proof attribution and evidence retrieval solution reset, however, we do not replicate their system \cite{gao2023,yan2024}.
+
+\section{System}
+\subsection{Document processing and retrieval}
+CitationGuard reads all of these PDFs, stores their metadata (page and section), cleans the text in each of them, divides them into chunks of about 300 tokens and with a 15% overlap and embeds the chunks locally. For each claim $q$ that is said about a paper $p$ the retriever undertakes a search of chunks from $p$. BM25 provides lexical rankings, BGE-small-en-v1.5 provides embeddings for the query and chunks for dense ranking purposes. The two ranked lists are merged using reciprocal-rank fusion:
+
+\[
+\operatorname{RRF}(d)=
+\sum_{r\in\{\mathrm{dense},\mathrm{BM25}\}}
+\frac{1}{k+\operatorname{rank}_r(d)},\quad k=60.
+\]
+
+The verifier will get the top 10 candidates that have fuses. Each chunk's individual sentences and 2-sentence windows get scores from the judge. The system picks the most "entailing" window and maintains the entailment and contradiction scores in the selected window. This gives less weight to cumulative, unrelated section of text elsewhere in a large text being selected as evidence.
+
+\subsection{NLI verification and query rewriting}
+
+The NLI model then scores entailment and contradiction for every evidence sentence or contiguous two-sentence window $e$ and provides scores for each $(e,q)$. If the selected window's contradiction score is at least 0.99, the system cannot return Supported. When this contradiction gate fires, it returns Partially Supported if entailment is at least 0.60 and Unsupported otherwise. With no contradiction gate, entailment scores of 0.60 and above yield a Supported rating, scores from 0.35 to below 0.60 yield a Partially Supported rating, and scores below 0.35 yield an Unsupported rating. These thresholds are project-specific decision rules, not probabilities that a claim is true. They were selected during development using the same pilot group of 80 claims; independent validation has not yet been done. CitationGuard will display the verdict and the page/section of the selected evidence.
+
+For the agentic arm, Qwen2.5-1.5B-Instruct only attempts to rephrase the query, if the previously returned one has the score Partially Supported, and no more than 2 times. Retrieval is done from named paper. The NLI judge scores any new passages and the system saves the best evidence obtained. The search text is suggested by Qwen but not labeled by it. In interactive paragraph mode, this same Qwen checkpoint can also be used to draw up to ten structured, checkable claims while being able to retain hedges when possible. For each claim, the retrieval and NLI pipeline is then checked. A conservative rule based decomposition also handles some compound claims by splitting those claims, and performs a weakest link policy when composing subclaim verdicts from compound claims. Standalone BM25 and RRF primitives have also been implemented in the rust version and are not a part of the model pipeline being used in python for evaluation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/citationguard_pipeline.png}
+\caption{CitationGuard claim-verification workflow. The Qwen query rewrite is an optional retry path for partially supported claims.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Trainable decision layer}
+
+The pretrained retrieval model and NLI model are both frozen. A Logistic Regression classifier is trained based on the features that are extracted from the results, namely entailment score, contradiction score and its availability indicator, the rule-based verdict, paper identity, claim and evidence token counts, their length ratio, retry status, number of subclaims, and numeric, hedge, and scope drift signals. Categorical values are one-hot encoded, features are standardized and class weights are balanced. Macro-F1 is used to make a choice among the inverse regularization strength $C \in \{0.01,0.1,1,10\}$. The training is not done in conjunction with fine-tuning DeBERTa or Qwen, but supervised training of a small layer.Not fine-tuning DeBERTa or Qwen, but supervised small layer training.
+
+\section{Experimental Setup}
+\subsection{Corpus and claims}
+The following are experimental setup for Corpus and Claims.
+
+The corpus contains five papers: the BM25 relevance framework, RAG, DPR, SPECTER, and ColBERT. There are 80 claims in the evaluation set and 29 of them are not supported, 9 are partially supported, and 42 are supported. It contains claims that can be easily confused and verified, as well as corruptions and reversals of terms such as negation, entities, numbers, scope, stronger hedges, source attribution, etc. These are just the five papers that we use as examples, although additional mutation-based claim construction examples can be found, including Fact-verification datasets like FEVER (as done by Thorne et al. \cite{thorne2018}), among others. This is a small, partially synthetic pilot dataset, not an independent sample of student writing. Inter-annotator agreement between the various annotators, and testing on external sets were not measured.
+
+\subsection{Evaluation protocol}
+
+We report strict three-way accuracy and macro-F1. We use the same 80 claims with cached predictions for the retrieval and retry comparison. Five-fold stratified outer cross-validation is used to evaluate the learned classifier. Within each outer training fold, inner stratified cross-validation with up to three folds selects $C$. We combine the fold-specific predictions to compute out-of-fold metrics. For the local demo, a separate model is tuned and fitted on all 80 rows; its training score is not reported as an evaluation result. To compare the paired correctness data across retrieval arms we employ the exact McNemar test using the paired-proportion formulation that is outlined in \cite{mcnemar1947}.
+
+\section{Results}
+
+Strict claim-verdict results for the pilot set of 80 claims are shown in Table I. The learned classifier result is nested out-of-fold.
+
+\begin{table}[t]
+\caption{Strict claim-verdict results on the 80-claim pilot set. The learned classifier result is nested out-of-fold.}
+\centering
+\begin{tabular}{lcc}
+\toprule
+System & Accuracy & Macro-F1 \\
+\midrule
+Arm A: hybrid retrieval, no retry & 0.713 & 0.648 \\
+Arm B: rule-based query retry & 0.725 & 0.659 \\
+Arm C: Qwen query retry & 0.738 & 0.670 \\
+Logistic Regression, nested OOF & 0.700 & 0.616 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/citationguard_pilot_scores.png}
+\caption{Strict accuracy and macro-F1 on the 80-claim pilot set. Logistic Regression scores are nested out-of-fold.}
+\label{fig:pilot-scores}
+\end{figure*}
+
+The accuracy and macro-F1 scores for Arm C are 2.5 percentage points and 0.022 higher than those of Arm A. According to the exact McNemar test, two claims were corrected by Arm C and no claims were regressed ($p=0.50$). In this small paired sample there is no statistically significant gain. The learned layer achieves the accuracy rating of 1.3 and macro-F1 of 0.032 points lower than the baseline (which is based on rules). It also shows an end-to-end supervised training and tuning process for the MSE-2 evaluation but the results are not reflective of the need for replacing the more-elementary rule-based decision.
+
+\section{Discussion and Limitations}
+
+What makes CitationGuard so useful is the practice of being able to look at the passage in question, the page it was cited from and the verdict, as well. Hybrid retrieval can locate passages that contain exact terms and/or based on the semantic similarity; each passage is compared against the claim with the aid of the NLI model. Failure is possible for each stage. The relevant evidence might be lost, the NLI model may provide more support than actually exists, or a rephrased query might yield a sentence that is only superficially relevant. The work of Qwen rewriting has a capability to seek out more evidence, but not a certainty of the verdict changing.
+
+There are only 80 claims there, with nine of them being partially supported. Some are controlled corruptions, and so a random cross-validation might not reflect naturally-occurring student writing. The five source papers are from one technical area. The thresholds were also determined in the development process with this set. The hyperparameter-selection bias of the classifier has been mitigated with nested cross validation, however the final system was not tested on an external data set. No statistical difference was observed for the paired test between the Arms A and C video images, but claims of real-world accuracy will need a larger independently labelled data set and blind reading by several different people.
+
+\section{Conclusion}
+
+CitationGuard verifies literature-review statements against a pdf citation to provide evidence on a pdf's page. It uses BM25 and BGE retrievers, and incorporates verification by DeBERTa NLI, and rewriting by optional Qwen, as well. The accuracy for the 80 claim pilot was greatest for the Qwen retry arm, but this was not statistically significant. Logistic Regression served as the supervised-learning baseline model for the final decision stage, but did not yield better performance than the rule based baseline model in nested cross validation. Evaluation should apply to a larger number of claims, utilize different types of annotators and an external test set and measure retrieval quality independently from verdict quality.
+
+\section*{Acknowledgment}
+
+The authors wish to thank Umang Kant for project guidance and mentorship. A draft version of a document was developed and updated in the Introduction, Related Work, System, Experimental Setup, Results, Discussion and Finalization using OpenAI Codex. The conclusions or statements in this paper are the responsibility of the authors and do not necessarily represent those of the DEC.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

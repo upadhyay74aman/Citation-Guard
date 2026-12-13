@@ -1,0 +1,97 @@
+{
+  "benchmark": "SciFact claims_dev, exploded into cited-claim/paper pairs",
+  "run_date_utc": "2026-12-13",
+  "source": "https://github.com/allenai/scifact",
+  "data_split": "public labelled development set; used without training or threshold tuning",
+  "evidence_format": "abstract text only; not full PDFs",
+  "scope": "Frozen DeBERTa verification with the cited abstract supplied; does not evaluate BM25/BGE retrieval, Qwen retries, or Logistic Regression.",
+  "mapping": {
+    "SUPPORT": "supported",
+    "CONTRADICT": "not_supported",
+    "no evidence annotation for this cited paper": "not_supported",
+    "system partially verdict": "not_supported for binary metrics; also reported as partial rate"
+  },
+  "counts": {
+    "claims": 300,
+    "claim_paper_pairs": 340,
+    "unique_claims": 300,
+    "unique_cited_papers": 283,
+    "source_labels": {
+      "CONTRADICT": 71,
+      "NO_EVIDENCE": 131,
+      "SUPPORT": 138
+    }
+  },
+  "settings": {
+    "nli_model": "MoritzLaurer/deberta-v3-base-mnli-fever-anli",
+    "device": "cuda",
+    "cached_model_revision": "6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
+    "thresholds": {
+      "supported": 0.6,
+      "partial": 0.35,
+      "contradiction_gate": 0.99
+    },
+    "dataset_archive_sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be"
+  },
+  "binary_metrics": {
+    "accuracy": 0.7970588235294118,
+    "macro_f1": 0.7813993794202332,
+    "per_class": {
+      "supported": {
+        "precision": 0.8108108108108109,
+        "recall": 0.6521739130434783,
+        "f1": 0.7228915662650603,
+        "support": 138
+      },
+      "not_supported": {
+        "precision": 0.7903930131004366,
+        "recall": 0.8960396039603961,
+        "f1": 0.8399071925754061,
+        "support": 202
+      }
+    },
+    "confusion_matrix": {
+      "supported": {
+        "supported": 90,
+        "not_supported": 48
+      },
+      "not_supported": {
+        "supported": 21,
+        "not_supported": 181
+      }
+    }
+  },
+  "accuracy_95pct_claim_cluster_bootstrap_ci": [
+    0.7547169811320755,
+    0.8405797101449275
+  ],
+  "bootstrap": {
+    "replicates": 2000,
+    "seed": 42,
+    "cluster_unit": "original SciFact claim ID"
+  },
+  "source_label_subgroups": {
+    "SUPPORT": {
+      "n": 138,
+      "accuracy": 0.6521739130434783,
+      "partial_rate": 0.043478260869565216
+    },
+    "CONTRADICT": {
+      "n": 71,
+      "accuracy": 0.7887323943661971,
+      "partial_rate": 0.04225352112676056
+    },
+    "NO_EVIDENCE": {
+      "n": 131,
+      "accuracy": 0.9541984732824428,
+      "partial_rate": 0.061068702290076333
+    }
+  },
+  "caveats": [
+    "The SciFact development labels are public and have been used in prior research; this is an external benchmark transfer check, not a blind test set.",
+    "Claims and cited-paper pairs are derived from biomedical citation contexts, unlike the project's NLP-focused PDF pilot.",
+    "Multiple cited-paper pairs can share a claim; the confidence interval resamples by claim ID, but shared source papers can still induce dependence.",
+    "SciFact has no partially-supported gold class; binary metrics therefore assess full support versus not fully supported.",
+    "The abstract is supplied directly, so this measures NLI verdict transfer rather than end-to-end retrieval or agentic retry."
+  ]
+}

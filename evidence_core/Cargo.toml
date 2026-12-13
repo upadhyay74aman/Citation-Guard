@@ -1,0 +1,9 @@
+[package]
+name = "evidence_core"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic retrieval and ranking primitives for CitationGuard"
+
+[lib]
+name = "evidence_core"
+path = "src/lib.rs"
