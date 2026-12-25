@@ -107,8 +107,13 @@ def _agent_verify_atomic(store, judge: Judge, router: Router,
             break
         seen.update(c["text"] for c in new_hits)
         candidate = judge.best_evidence(text, new_hits)
+        counter = max((x["counterpassage"] for x in (best, candidate)
+                       if x.get("counterpassage")),
+                      key=lambda c: c["contradiction"], default=None)
         if candidate["score"] > best["score"]:
             best = candidate
+        if counter:
+            best["counterpassage"] = counter
         trace.append({"step": steps, "query": query,
                       "score": best["score"], "verdict": best["verdict"]})
 
@@ -150,7 +155,11 @@ def agent_verify(store, judge: Judge, router: Router, claim: dict) -> dict:
          "verdict": item["verdict"], "score": item["score"],
          "evidence_page": item["evidence_page"],
          "evidence_section": item["evidence_section"],
-         "agent_steps": item["agent_steps"]}
+         "agent_steps": item["agent_steps"],
+         "evidence_text": item["evidence_text"],
+         "contradiction": item.get("contradiction"),
+         "counterpassage": item.get("counterpassage"),
+         "drift_signals": item["drift_signals"]}
         for i, item in enumerate(atomic)
     ]
     return result

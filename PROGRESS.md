@@ -2,6 +2,13 @@
 
 **Snapshot: 13 December 2026**
 
+## Incremental product improvement
+
+- The local dashboard now exposes existing numeric, hedge-strengthening, and scope-expansion checks as human-review flags. They remain separate from the NLI verdict and are not presented as calibrated confidence or risk.
+- Paragraph and single-claim results can be downloaded as a local JSON evidence report, including the selected source passage, page/section, model outputs, flags, and optional query trace.
+- Corrected the dashboard's paired-test display to match the saved Arm C vs. Arm A result (`p=0.50`; two corrected cases, no regressions).
+- These interface/report changes do not add evaluation data or change any reported accuracy.
+
 ## Research question
 
 For a claim attributed to one of five information-retrieval/NLP papers, how do hybrid lexical+dense retrieval and NLI verification behave, and do rule-based or Qwen-assisted query retries improve three-way claim-verdict accuracy?
@@ -50,7 +57,7 @@ For Arm A vs. Arm C, the exact McNemar test has two corrected examples and no re
 - The sample is small, partly synthetic, and drawn from only five related technical papers.
 - The decision thresholds were selected during development using the same 80-claim pilot set; there is no separate external test set.
 - Inter-annotator agreement and blind annotation by multiple reviewers have not been measured.
-- Retrieval quality has not yet been evaluated independently from final verdict quality.
+- [Sentence retrieval](RETRIEVAL.md) has been evaluated independently on SciFact abstracts. Full-PDF retrieval still needs evidence annotations.
 - These results do not establish generalization to arbitrary papers or real literature reviews.
 
 ## Recommended next research steps
@@ -60,3 +67,5 @@ For Arm A vs. Arm C, the exact McNemar test has two corrected examples and no re
 3. Report retrieval metrics separately (for example, evidence Recall@k) before evaluating the verdict layer.
 4. Add paper-cluster-aware uncertainty estimates when enough independent test papers are available; retain exact paired tests and conduct a planned error analysis.
 5. Integrate Rust with Python only after a parity benchmark confirms identical ranking behavior and a measured performance benefit.
+
+For a focused contribution, frame the next study around **citation-evidence drift**: measure how often numeric, hedge, and scope changes between a review claim and its cited evidence are detected, with false-positive/false-negative analysis and evidence-level human annotations. Treat the current drift flags as exploratory heuristics until that evaluation is completed; do not claim novelty or effectiveness from the UI feature alone.

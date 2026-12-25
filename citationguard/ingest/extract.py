@@ -34,7 +34,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-import fitz  # PyMuPDF
+import pymupdf as fitz
 
 from citationguard.config import PAPERS_DIR, INDEX_DIR
 
@@ -207,7 +207,7 @@ def _merge_lone_headings(texts: list[str]) -> list[str]:
         if LONE_SECTION_NO.fullmatch(t) and i + 1 < len(texts):
             nxt = _first_line(texts[i + 1])
             if nxt and nxt[0].isupper() and len(nxt) < 80:
-                out.append(f"{t} {nxt}")
+                out.append(f"{t} {texts[i + 1].strip()}")
                 i += 2
                 continue
         out.append(t)
@@ -281,9 +281,37 @@ def _split_title_abstract(ordered: list[dict]) -> tuple[list[dict], list[dict]]:
 # ---------------------------------------------------------------------------
 # Paper-level extraction
 # ---------------------------------------------------------------------------
-def extract_paper(pdf_path: Path) -> list[dict]:
-    doc = fitz.open(pdf_path)
+def _section_marks(blocks, text, previous):
+    """Track headings inside an uploaded page without splitting retrieval chunks."""
+    marks = [(0, previous)]
+    start = 0
+    for block in blocks:
+        title = " ".join(block.split())
+        if len(title) > 90 or title.endswith("."):
+            continue
+        match = re.match(r"^(\d{1,2}(?:\.\d{1,2}){0,2})\.?\s+[A-Z][a-zA-Z]", title)
+        if match:
+            section = match[1]
+        elif title.lower() in {"references", "bibliography", "appendix"}:
+            section = title.lower()
+        else:
+            continue
+        position = text.find(title, start)
+        if position >= 0:
+            marks.append((position, section))
+            start = position + len(title)
+    return marks
+
+
+def extract_paper(pdf_path: Path | bytes) -> list[dict]:
+    doc = (fitz.open(stream=pdf_path, filetype="pdf")
+           if isinstance(pdf_path, bytes) else fitz.open(pdf_path))
     try:
+        if isinstance(pdf_path, bytes):
+            if not doc.is_pdf or doc.needs_pass:
+                raise ValueError("Please provide an unlocked PDF.")
+            if len(doc) > 200:
+                raise ValueError("Use a PDF with at most 200 pages.")
         raw_pages = [_page_blocks(p) for p in doc]
         heights = [p.rect.height for p in doc]
         widths = [p.rect.width for p in doc]
@@ -291,6 +319,7 @@ def extract_paper(pdf_path: Path) -> list[dict]:
 
         records: list[dict] = []
         section = "front"
+        upload_section = None
         in_contents = False
         abstract_done = False
 
@@ -324,6 +353,10 @@ def extract_paper(pdf_path: Path) -> list[dict]:
             text = " ".join(_dehyphenate_join(texts).split())
             if text:
                 records.append({"page": i + 1, "section": section, "text": text})
+                if isinstance(pdf_path, bytes):
+                    marks = _section_marks(texts, text, upload_section)
+                    records[-1]["marks"] = marks
+                    upload_section = marks[-1][1]
         return records
     finally:
         doc.close()

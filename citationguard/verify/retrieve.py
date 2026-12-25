@@ -30,10 +30,34 @@ def tokenize(text: str) -> list[str]:
     return [t for t in _TOKEN.findall(text.lower()) if t not in STOPWORDS]
 
 
+def fuse_ranks(dense_rank, lex_rank):
+    """Return candidate offsets and scores, breaking fusion ties by source order."""
+    fused = dict.fromkeys(range(len(dense_rank)), 0.0)
+    for ranking in (dense_rank, lex_rank):
+        for rank, j in enumerate(ranking, 1):
+            fused[j] += 1.0 / (RRF_K + rank)
+    return sorted(fused.items(), key=lambda pair: -pair[1])
+
+
 class PaperStore:
     """Loads the SQLite index once; answers hybrid queries per paper."""
 
-    def __init__(self):
+    def __init__(self, *, embedder=None, chunks=None):
+        self.embedder = embedder if embedder is not None else SentenceTransformer(EMBED_MODEL)
+        if chunks is not None:
+            self.chunks = [dict(c, id=i, vec=None) for i, c in enumerate(chunks, 1)]
+            self.vecs = self.embedder.encode(
+                [c["text"] for c in chunks], batch_size=32,
+                normalize_embeddings=True, show_progress_bar=False)
+        else:
+            self._load_index()
+        self.ids = [r["id"] for r in self.chunks]
+        self.by_paper: dict[str, list[int]] = {}
+        for i, c in enumerate(self.chunks):
+            self.by_paper.setdefault(c["paper"], []).append(i)
+        self.bm25 = BM25Okapi([tokenize(c["text"]) for c in self.chunks])
+
+    def _load_index(self):
         conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
@@ -45,15 +69,9 @@ class PaperStore:
             raise RuntimeError("Index is empty — run ingest first.")
 
         self.chunks = [dict(r, vec=None) for r in rows]
-        self.ids = [r["id"] for r in rows]
         self.vecs = np.stack([
             np.frombuffer(r["vec"], dtype=np.float32) for r in rows
         ])
-        self.by_paper: dict[str, list[int]] = {}
-        for i, c in enumerate(self.chunks):
-            self.by_paper.setdefault(c["paper"], []).append(i)
-        self.bm25 = BM25Okapi([tokenize(c["text"]) for c in self.chunks])
-        self.embedder = SentenceTransformer(EMBED_MODEL)
 
     def papers(self) -> list[str]:
         return sorted(self.by_paper)
@@ -76,14 +94,8 @@ class PaperStore:
         lex_rank = np.argsort(-bm25_scores[idx])
 
         # reciprocal-rank fusion
-        fused = {j: 0.0 for j in range(len(idx))}
-        for rank, j in enumerate(dense_rank):
-            fused[j] += 1.0 / (RRF_K + rank + 1)
-        for rank, j in enumerate(lex_rank):
-            fused[j] += 1.0 / (RRF_K + rank + 1)
-
-        top = sorted(fused, key=fused.get, reverse=True)[:k]
+        top = fuse_ranks(dense_rank, lex_rank)[:k]
         return [
-            {**self.chunks[idx[j]], "score": round(fused[j], 5)}
-            for j in top
+            {**self.chunks[idx[j]], "score": round(score, 5)}
+            for j, score in top
         ]

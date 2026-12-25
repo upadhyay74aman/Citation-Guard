@@ -1,4 +1,8 @@
+import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from web_app import indexed_papers, validate_payload
 
@@ -28,8 +32,14 @@ class WebPayloadTests(unittest.TestCase):
             validate_payload({"text": "x" * 1501, "paper": "rag"})
 
     def test_status_uses_papers_in_the_index(self):
-        self.assertEqual(indexed_papers(),
-                         ["bm25", "colbert", "dpr", "rag", "specter"])
+        with tempfile.TemporaryDirectory() as temp, patch("web_app.INDEX_DIR", Path(temp)):
+            self.assertEqual(indexed_papers(), [])
+            db = sqlite3.connect(Path(temp) / "citationguard.db")
+            db.execute("CREATE TABLE chunks (paper TEXT)")
+            db.executemany("INSERT INTO chunks VALUES (?)", [("rag",), ("dpr",), ("rag",)])
+            db.commit()
+            db.close()
+            self.assertEqual(indexed_papers(), ["dpr", "rag"])
 
 
 if __name__ == "__main__":

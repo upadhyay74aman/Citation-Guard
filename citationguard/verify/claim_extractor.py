@@ -5,6 +5,7 @@ import re
 import torch
 
 from citationguard.config import ROUTER_MODEL
+from citationguard.verify.audit import quantities
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 
@@ -12,6 +13,8 @@ PROMPT = """Extract factual, checkable claims from this literature-review paragr
 Return ONLY a JSON array. Each item must contain exactly:
   {{\"claim\": string, \"type\": \"factual|comparative|numeric|method\", \"hedges\": [string]}}
 Rules:
+- Read every sentence in order. Include every factual statement, including training settings and numerical results.
+- Copy simple factual sentences verbatim. Preserve all numbers, units and model names.
 - Split compound sentences into atomic claims.
 - Preserve words such as may, can, often, generally, and consistently.
 - Do not invent facts or citations.
@@ -43,21 +46,53 @@ def parse_claims(generated: str) -> list[dict]:
             clean.append({
                 "claim": claim,
                 "type": item.get("type", "factual"),
-                "hedges": item.get("hedges", []),
+                "hedges": [h for h in item["hedges"] if isinstance(h, str)]
+                          if isinstance(item.get("hedges"), list) else [],
             })
     return clean
 
 
 class ClaimExtractor:
-    def __init__(self, device: str | None = None):
+    def __init__(self, device: str | None = None, *, shared_router=None):
+        if shared_router is not None:
+            self.device = shared_router.device
+            self.tokenizer = shared_router.tokenizer
+            self.model = shared_router.model
+            return
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.tokenizer = AutoTokenizer.from_pretrained(ROUTER_MODEL)
         dtype = torch.float16 if self.device == "cuda" else torch.float32
         self.model = AutoModelForCausalLM.from_pretrained(
             ROUTER_MODEL, dtype=dtype).to(self.device).eval()
 
-    @torch.inference_mode()
     def extract(self, paragraph: str) -> list[dict]:
+        """Recheck up to two sentences whose numbers the first pass omitted."""
+        claims = self._generate(paragraph)
+        sentences = re.split(r"(?<=[.!?])\s+", paragraph.strip())
+        if len(sentences) < 2:
+            return claims
+
+        def values(text):
+            return {key[:2] for _, key in quantities(text)}
+
+        covered = values(" ".join(item["claim"] for item in claims))
+        attempts = 0
+        for sentence in sentences:
+            if len(claims) >= 10 or attempts >= 2:
+                break
+            missing = values(sentence) - covered
+            if not missing or sentence.endswith("?"):
+                continue
+            attempts += 1
+            for item in self._generate(sentence):
+                found = values(item["claim"])
+                if found & (missing - covered) and len(claims) < 10:
+                    claims.append(item)
+                    covered.update(found)
+        return claims
+
+    @torch.inference_mode()
+    def _generate(self, paragraph: str) -> list[dict]:
         prompt = PROMPT.format(paragraph=paragraph[:6000])
         text = self.tokenizer.apply_chat_template(
             [{"role": "user", "content": prompt}],

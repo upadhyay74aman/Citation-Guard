@@ -15,6 +15,19 @@
     @media(max-width:980px){.layout{grid-template-columns:1fr;gap:8px}.side{position:static;display:flex;gap:6px;padding:0;overflow:auto}.side-heading,.side-note{display:none}.sidelink{white-space:nowrap}.metrics{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:680px){.shell{padding:0 17px}.topbar{height:62px}.navlinks{display:none}.layout{padding-top:22px}.hero h1{font-size:37px}.hero p{font-size:14px}.metrics{gap:8px}.metric{padding:12px}.metric-value{font-size:23px}.verify-card{padding:19px 16px}.section-head h2{font-size:22px}.flow{grid-template-columns:repeat(2,1fr)}.study{grid-template-columns:1fr}.footer-row{flex-direction:column}.result-top{flex-direction:column}.modes{flex-wrap:wrap}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+    .review-flags{margin-top:13px;padding:11px 13px;border:1px solid #eee2c5;border-radius:8px;background:#fcf8ed;color:#675a3e;font-size:11px}.review-flags strong{display:block;margin-bottom:4px;color:#56482e}.review-flags ul{margin:4px 0 0;padding-left:17px}.review-flags li{margin:3px 0}.export-btn{background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 10px;color:var(--green);font-size:11px;font-weight:600;cursor:pointer}.export-btn:hover{background:#f4f8f4}
+    #retrieval-study{margin-top:16px}
+    .ranking{display:grid;grid-template-columns:86px 1fr 56px;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+    .ranking progress{width:100%;accent-color:var(--green);height:14px}
+    .ranking b{text-align:right;font-variant-numeric:tabular-nums}
+  .upload-panel{background:#f3f7f3;border:1px dashed #99af9e;padding:16px;border-radius:10px;margin-top:18px}
+    .upload-panel p,.audit p{font-size:13px;margin:5px 0;color:#516559;overflow-wrap:anywhere}
+    .upload-panel input,.audit input,.audit select{max-width:100%;font-size:13px}
+    input::file-selector-button,.audit select{background:white;color:var(--green);padding:8px;border:1px solid #b9cec0;border-radius:7px;cursor:pointer}
+    .audit{margin:12px 0}.audit textarea{width:100%;min-height:80px;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+    .audit-row{border-top:1px solid var(--line);padding:12px 0}.audit-row select{display:block;width:100%}
+    .results-head{flex-wrap:wrap}.result-card{overflow-wrap:anywhere}
+        .evidence-block.conflict{background:#fff8e9;border-color:#bc802a}.conflict .evidence-label{color:#80500e}
   </style>
 </head>
 <body>
@@ -35,18 +48,35 @@
         <div class="eyebrow">A research prototype for literature reviews</div>
         <h1>Does the cited paper actually support the claim?</h1>
         <p><strong>CitationGuard checks one research claim against its named source.</strong> It finds relevant passages, compares the evidence with the claim, and shows a verdict with page and section details so a reader can inspect the reasoning.</p>
-        <div class="privacy"><span class="shield">◇</span><span><b>Runs on this computer.</b> This dashboard calls the project’s local Python pipeline. It does not send your claim or PDFs to a hosted chatbot. The five indexed PDFs are the current corpus; uploading new PDFs is not implemented yet.</span></div>
+        <div class="privacy"><span class="shield">◇</span><span><b>Runs on this computer.</b> This dashboard calls the project’s local Python pipeline. It does not send your claim or PDFs to a hosted chatbot. Uploaded sources stay in memory for one hour after last use or until you remove them or stop the server. Keep this tab open.</span></div>
       </section>
 
       <section class="metrics" aria-label="Current pilot results">
         <article class="metric"><div class="metric-value">80</div><div class="metric-label">labelled claims in the pilot evaluation</div><div class="metric-caption">small, partly synthetic set</div></article>
         <article class="metric"><div class="metric-value">71.3%</div><div class="metric-label">strict accuracy · no-retry baseline</div><div class="metric-caption">3-way exact match</div></article>
         <article class="metric"><div class="metric-value">73.8%</div><div class="metric-label">strict accuracy · Qwen query retry</div><div class="metric-caption">best observed pilot arm</div></article>
-        <article class="metric"><div class="metric-value">p = 1.00</div><div class="metric-label">paired exact McNemar test</div><div class="metric-caption">gain not significant</div></article>
+        <article class="metric"><div class="metric-value">p = 0.50</div><div class="metric-label">paired exact McNemar test</div><div class="metric-caption">gain not significant</div></article>
       </section>
 
       <section class="card verify-card" id="verify">
         <div class="section-head"><div><h2>Check a claim</h2><p>Name the paper the claim cites. The system searches that paper only.</p></div><span class="step-mark">LIVE PIPELINE</span></div>
+        <div class="upload-panel">
+          <strong>Add a cited paper</strong>
+          <p>Choose a searchable PDF, up to 20 MiB and 200 pages. Scans need OCR first.</p>
+          <input id="source-file" type="file" accept=".pdf" aria-label="Cited paper PDF">
+          <p role="status" id="upload-status"></p>
+          <div id="library"></div>
+        </div>
+        <details class="audit" id="audit">
+          <summary>Check numbered citations in a manuscript</summary>
+          <p>Upload your draft here or paste an excerpt below. Review the detected sentences and select a source for each reference. Only checked rows will run.</p>
+          <input id="draft" type="file" accept=".pdf" aria-label="Manuscript PDF">
+          <textarea id="excerpt" maxlength="6000" placeholder="RAG uses retrieved documents [1]. DPR uses two encoders [2]."></textarea>
+          <button class="mode-btn" id="scan">Find citations in pasted text</button>
+          <p role="status" id="audit-status"></p>
+          <div id="matches"></div>
+          <button class="primary-btn" hidden id="batch" style="display:none">Verify selected citations</button>
+        </details>
         <div class="modes" role="group" aria-label="Input mode"><button type="button" class="mode-btn active" data-mode="claim" aria-pressed="true">One claim</button><button type="button" class="mode-btn" data-mode="paragraph" aria-pressed="false">Paragraph to claims</button></div>
         <form id="verify-form">
           <div class="select-wrap"><label class="field-label" for="paper">Cited paper <span class="field-hint" id="paper-status">Loading indexed papers…</span></label><select id="paper" required><option value="">Choose a paper</option></select></div>
@@ -56,7 +86,7 @@
           <p class="fineprint">Entailment and contradiction scores are model outputs, not calibrated probabilities of truth.</p>
         </form>
         <div class="error-box" id="error-box" role="alert"></div>
-        <section class="results" id="results" aria-live="polite"><div class="results-head"><div><h3>Evidence report</h3><p class="section-sub" id="results-summary"></p></div></div><div class="result-list" id="result-list"></div></section>
+        <section class="results" id="results" aria-live="polite"><div class="results-head"><div><h3>Evidence report</h3><p class="section-sub" id="results-summary"></p></div><button class="export-btn hidden" id="export-report" type="button">Download JSON report</button><button class="export-btn" id="blind" type="button">Export blind review sheet</button></div><div class="result-list" id="result-list"></div></section>
       </section>
 
       <section class="how" id="workflow"><div class="eyebrow">The decision process</div><h2 class="section-title">A short, auditable route from claim to evidence</h2><p class="section-sub">The system retrieves and compares evidence; it does not generate a free-form answer.</p>
@@ -69,10 +99,21 @@
       </section>
 
       <section class="study" id="evaluation">
-        <article class="card study-card"><div class="eyebrow">What the numbers mean</div><h3>A pilot comparison, not a final benchmark</h3><p>All three retrieval arms were evaluated on the same 80 labelled claims. Strict accuracy requires the exact three-way label; macro-F1 gives equal weight to each class.</p><ul><li>No retry: 71.3% accuracy, 0.648 macro-F1</li><li>Rule retry: 72.5%, 0.659 macro-F1</li><li>Qwen retry: 73.8%, 0.670 macro-F1</li><li>Qwen vs. baseline: 2 claims fixed, 0 newly wrong; exact McNemar p = 1.00</li></ul><div class="note-strip"><strong>Interpretation:</strong> Qwen had the best observed score, but this sample does not establish a statistically significant improvement.</div></article>
+        <article class="card study-card"><div class="eyebrow">What the numbers mean</div><h3>A pilot comparison, not a final benchmark</h3><p>All three retrieval arms were evaluated on the same 80 labelled claims. Strict accuracy requires the exact three-way label; macro-F1 gives equal weight to each class.</p><ul><li>No retry: 71.3% accuracy, 0.648 macro-F1</li><li>Rule retry: 72.5%, 0.659 macro-F1</li><li>Qwen retry: 73.8%, 0.670 macro-F1</li><li>Qwen vs. baseline: 2 claims fixed, 0 newly wrong; exact McNemar p = 0.50</li></ul><div class="note-strip"><strong>Interpretation:</strong> Qwen had the best observed score, but this sample does not establish a statistically significant improvement.</div></article>
         <article class="card study-card"><div class="eyebrow">Models & training</div><h3>What was trained?</h3><p>BGE, DeBERTa and Qwen are pretrained and frozen in this prototype; they are used for inference, not fine-tuned here.</p><ul><li><b>BGE-small-en-v1.5:</b> dense passage embeddings</li><li><b>BM25 + RRF (k = 60):</b> keyword retrieval and rank fusion</li><li><b>DeBERTa-v3 MNLI/FEVER/ANLI:</b> entailment/contradiction judge</li><li><b>Qwen2.5-1.5B-Instruct:</b> optional claim extraction or query rewriting</li><li><b>Logistic Regression:</b> a separate experiment trained on 80 labelled rows; nested-CV score was 70.0% accuracy / 0.616 macro-F1, below the rule baseline</li></ul></article>
       </section>
-      <div class="note-strip"><strong>Known limits:</strong> only five indexed papers and 80 partly synthetic claims; nine “partially supported” examples; thresholds selected during development; no independent external test set. The Rust BM25/RRF primitives pass unit tests but are not yet integrated into the Python model pipeline.</div>
+      <div class="note-strip"><strong>Known limits:</strong> the pilot used five papers and 80 partly synthetic claims; nine “partially supported” examples; thresholds selected during development; no independent external test set. The Rust BM25/RRF primitives pass unit tests but are not yet integrated into the Python model pipeline.</div>
+      <section id="retrieval-study" class="card study-card" hidden>
+        <div class="eyebrow">SciFact · public development split</div>
+        <h3>Did the first three sentences retrieved contain enough evidence?</h3>
+        <p id="study-size"></p>
+        <div id="ranking-bars"></div>
+        <p id="paired-gap"></p>
+        <details class="trace"><summary>How to interpret these results</summary>
+          <p>Each method ranks sentences inside the cited abstract. A hit requires every sentence from at least one annotated evidence set, whether it supports or contradicts the claim. Source order takes the first three sentences as printed.</p>
+          <p>The interval resamples whole claims. Papers can appear in multiple claims. This experiment measures evidence retrieval only. The pilot above measures final verdicts on full PDFs.</p>
+        </details>
+      </section>
     </main>
   </div>
   <footer class="shell footer"><div class="footer-row"><span>CitationGuard · evidence-linked literature claim checking · local student research prototype</span><div class="legend" aria-label="Verdict labels"><span style="color:var(--green)"><i class="dot"></i>Supported</span><span style="color:var(--amber)"><i class="dot"></i>Partially supported</span><span style="color:var(--red)"><i class="dot"></i>Unsupported</span></div></div></footer>
@@ -80,11 +121,27 @@
   <script>
     (()=>{
       const $=id=>document.getElementById(id), form=$('verify-form'), text=$('claim-text'), paper=$('paper');
-      let mode='claim';
+      let mode='claim', lastReport=null;
+      fetch('/api/retrieval-study').then(response=>response.ok?response.json():null).then(report=>{
+        if(!report)return;
+        const pct=x=>(100*x).toFixed(1);
+        $('study-size').textContent=`Complete evidence in the top three for ${report.pairs} annotated pairs across ${report.papers} papers. We excluded ${report.excluded_no_annotation} pairs without evidence annotations.`;
+        for(const [key,title] of Object.entries({source:'Source order',bm25:'BM25',bge:'BGE',rrf:'BM25 + BGE'})){
+          const row=document.createElement('label'), bar=document.createElement('progress'), value=document.createElement('b');
+          row.className='ranking';
+          bar.value=report.overall[key].complete3;
+          value.textContent=pct(bar.value)+'%';
+          row.append(title,bar,value);
+          $('ranking-bars').append(row);
+        }
+        const gap=report.rrf_minus_complete3.bge;
+        $('paired-gap').textContent=`Hybrid minus BGE alone: ${pct(gap.delta)} percentage points (95% bootstrap interval ${pct(gap.ci95[0])} to ${pct(gap.ci95[1])}).`;
+        $('retrieval-study').hidden=false;
+      }).catch(()=>{$('retrieval-study').hidden=true;});
       const titles={bm25:'BM25 · Probabilistic Relevance Framework',rag:'RAG · Retrieval-Augmented Generation',dpr:'DPR · Dense Passage Retrieval',specter:'SPECTER · Scientific Document Representations',colbert:'ColBERT · Late Interaction Retrieval'};
       const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       fetch('/api/status').then(r=>r.json()).then(data=>{
-        paper.innerHTML='<option value="">Choose a paper</option>'+data.papers.map(id=>`<option value="${safe(id)}">${safe(titles[id]||id)}</option>`).join('');
+        paper.insertAdjacentHTML('beforeend',data.papers.map(id=>`<option value="${safe(id)}">${safe(titles[id]||id)}</option>`).join(''));
         $('paper-status').textContent=`${data.papers.length} indexed papers`;
       }).catch(()=>{$('paper-status').textContent='Start web_app.py to connect';$('paper-status').style.color='#a44936';});
       document.querySelectorAll('.mode-btn').forEach(btn=>btn.addEventListener('click',()=>{
@@ -96,25 +153,203 @@
         $('retry-option').classList.toggle('hidden',mode==='paragraph');
       }));
       text.addEventListener('input',()=>{$('char-count').textContent=`${text.value.length} / ${mode==='claim'?'1,500':'6,000'}`;});
-      $('fill-sample').addEventListener('click',()=>{paper.value='rag';text.value='RAG uses retrieved documents to support generation.';text.dispatchEvent(new Event('input'));});
+      $('fill-sample').addEventListener('click',()=>{
+        const upload=uploads.get(paper.value);
+        if(upload){
+          text.focus();
+          $('upload-status').textContent='Use a factual sentence from your paper. Opening text: '+upload.preview;
+          return;
+        }
+        paper.value='rag';
+        text.value='RAG uses retrieved documents to support generation.';
+        text.dispatchEvent(new Event('input'));
+      });
       function renderResult(r){
         const v=['supported','partially','unsupported'].includes(r.verdict)?r.verdict:'unsupported';
         const label=v==='partially'?'PARTIALLY SUPPORTED':v.toUpperCase();
         const explain={supported:'The selected passage received an entailment score above the current support threshold.',partially:'The evidence is incomplete or mixed under the current decision rule; inspect the quoted context carefully.',unsupported:'The selected evidence did not reach the current support threshold. This is not proof that the claim is false.'}[v];
         const trace=(r.trace||[]).map(t=>`<div class="trace-step">Step ${safe(t.step)} · query: “${safe(t.query)}” · ${safe(t.verdict)} · entailment ${Number(t.score||0).toFixed(2)}${t.note?` · ${safe(t.note)}`:''}</div>`).join('');
-        const subs=(r.subclaims||[]).map(s=>`<div class="trace-step">${safe(s.subclaim)} → ${safe(s.verdict)} · p.${safe(s.evidence_page)}</div>`).join('');
-        return `<article class="result-card"><div class="result-top"><p class="claim-text">${safe(r.claim)}</p><span class="verdict ${v}">${label}</span></div><div class="claim-meta">Source: ${safe(titles[r.paper]||r.paper)} · ${safe(r.claim_type||'factual')} claim${r.hedges?.length?` · hedges: ${safe(r.hedges.join(', '))}`:''}</div><div class="evidence-block"><div class="evidence-label">Selected evidence · page ${safe(r.page??'—')} · section ${safe(r.section||'not labeled')}</div><div class="evidence-text">“${safe(r.evidence||'No passage was returned.') }”</div></div><div class="score-row"><span class="score-chip">Entailment ${Number(r.entailment||0).toFixed(2)}</span><span class="score-chip">Contradiction ${Number(r.contradiction||0).toFixed(2)}</span><span class="score-chip">${r.retried?`Qwen retry · ${safe(r.agent_steps||0)} step(s)`:'Single retrieval pass'}</span></div><p class="result-note">${explain} Scores are model outputs, not calibrated truth probabilities; the passage should be checked by a human.</p>${trace?`<details class="trace"><summary>Show search trace</summary>${trace}</details>`:''}${subs?`<details class="trace"><summary>Show decomposed subclaims</summary>${subs}</details>`:''}</article>`;
+        const signalText={claim_contains_number_not_seen_in_evidence:'The claim includes a number that does not appear in the selected passage.',number_mismatch:'At least one number in the claim differs from the numbers in the selected passage.',possible_hedge_strengthening:'The claim may state stronger certainty than the selected passage.',possible_scope_expansion:'The claim may use broader scope wording than the selected passage.'};
+        const flags=(r.drift_flags||[]).map(f=>`<li>${safe(signalText[f]||f)}</li>`).join('');
+        const numbers=(r.numeric_checks||[]).filter(c=>c.unmatched.length).map(c=>
+          '<p>Check '+safe(c.unmatched.join(', '))+' in “'+safe(c.claim)+'”. Passage values: '+safe(c.passage_values.join(', ')||'none')+'</p>').join('');
+        const review=`<div class="review-flags"><strong>Claim–evidence review flags · heuristic checks only</strong>${numbers}${flags?`<ul>${flags}</ul>`:'No additional drift flags.'}<div style="margin-top:5px">These flags do not change the verdict and may miss or over-flag issues. Review the source passage yourself.</div></div>`;
+        const subs=(r.subclaims||[]).map(s=>{const sf=(s.drift_signals?.flags||[]).map(f=>safe(signalText[f]||f)).join('; ');return `<div class="trace-step">${safe(s.subclaim)} → ${safe(s.verdict)} · p.${safe(s.evidence_page)} · “${safe(s.evidence_text)}”${sf?` · review flag: ${sf}`:''}</div>`;}).join('');
+        const conflicts=(r.counterpassages||[]).map(c=>`
+          <div class="evidence-block conflict">
+            <div class="evidence-label">Possible conflict · page ${safe(c.page)} · section ${safe(c.section||'not labeled')}</div>
+            ${subs?`<p>For “${safe(c.claim)}”</p>`:''}
+            <div class="evidence-text">“${safe(c.evidence)}”</div>
+            <div class="score-row"><span class="score-chip">Contradiction ${Number(c.contradiction).toFixed(2)}</span></div>
+          </div>`).join('');
+        const candidate=`
+          <div class="evidence-block">
+            <div class="evidence-label">${v==='unsupported'?'Highest entailment candidate':'Selected evidence'} · page ${safe(r.page??'—')} · section ${safe(r.section||'not labeled')}</div>
+            <div class="evidence-text">“${safe(r.evidence||'No passage was returned.')}”</div>
+          </div>
+          <div class="score-row"><span class="score-chip">Entailment ${Number(r.entailment||0).toFixed(2)}</span><span class="score-chip">Contradiction ${Number(r.contradiction||0).toFixed(2)}</span><span class="score-chip">${r.retried?`Qwen retry · ${safe(r.agent_steps||0)} step(s)`:'Single retrieval pass'}</span></div>
+          <p class="result-note">${explain} Scores reflect the model’s assessment of this passage. Check the source before relying on them.</p>
+          ${review}`;
+        return `<article class="result-card">
+          <div class="result-top"><p class="claim-text">${safe(r.claim)}</p>
+          <span class="verdict ${r.needs_review?'partially':v}">${r.needs_review?'NEEDS REVIEW':label}</span></div>
+          <div class="claim-meta">${r.ref?'['+safe(r.ref)+'] ':''}Source: ${safe(r.source_title||titles[r.paper]||r.paper)} · ${safe(r.claim_type||'factual')} claim${r.hedges?.length?` · hedges: ${safe(r.hedges.join(', '))}`:''}</div>
+          ${r.needs_review?`<p class="result-note"><strong>Model verdict · ${label}</strong> — Another passage may contradict the claim. Compare both passages.</p>`:''}
+          ${conflicts}
+          ${conflicts && v==='unsupported'?`<details class="trace"><summary>Inspect the highest entailment candidate and scores</summary>${candidate}</details>`:candidate}
+          ${trace?`<details class="trace"><summary>Show search trace</summary>${trace}</details>`:''}${subs?`<details class="trace"><summary>Show decomposed subclaims</summary>${subs}</details>`:''}</article>`;
       }
-      form.addEventListener('submit',async e=>{
-        e.preventDefault();$('error-box').classList.remove('show');$('results').classList.remove('show');
-        const btn=$('submit-btn');btn.disabled=true;btn.querySelector('span').textContent='Loading local models and checking evidence…';
+      const uploads=new Map();
+      async function api(route,body){
+        const pdf=body instanceof File;
+        if(pdf && body.size>20*1024*1024)throw Error('Choose a PDF under 20 MiB.');
+        const response=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':pdf?'application/pdf':'application/json'},body:pdf?body:JSON.stringify(body)});
+        const data=await response.json();
+        if(!response.ok)throw Error(data.error||'Request failed.');
+        return data;
+      }
+      async function run(work,message,status=$('error-box')){
+        const controls=[...document.querySelectorAll('#verify button,#verify input,#verify textarea,#verify select')].filter(el=>!el.disabled);
+        controls.forEach(el=>el.disabled=true);
+        $('error-box').classList.remove('show');
+        status.textContent=message;
+        status.classList.add('show');
         try{
-          const response=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text.value,paper:paper.value,mode,agent_retry:mode==='claim'&&$('agent-retry').checked})});
-          const data=await response.json();if(!response.ok)throw new Error(data.error||'The verification request failed.');
-          $('results-summary').textContent=data.results?.length?`${data.results.length} claim${data.results.length===1?'':'s'} checked against ${titles[paper.value]||paper.value}.`:(data.message||'No claims found.');
-          $('result-list').innerHTML=(data.results||[]).map(renderResult).join('');$('results').classList.add('show');$('results').scrollIntoView({behavior:'smooth',block:'nearest'});
-        }catch(err){$('error-box').textContent=err.message;$('error-box').classList.add('show');}
-        finally{btn.disabled=false;btn.querySelector('span').textContent='Run evidence check';}
+          await work();
+          if(status===$('error-box'))status.classList.remove('show');
+        }catch(err){status.textContent=err.message;status.classList.add('show')}
+        finally{controls.forEach(el=>el.disabled=false)}
+      }
+      function refresh(){
+        $('fill-sample').textContent=uploads.has(paper.value)?'Show source preview':'Use an example claim';
+        document.querySelectorAll('#matches select').forEach(el=>{
+          const before=el.value;
+          el.innerHTML=paper.innerHTML;
+          el.value=before;
+        });
+        $('paper-status').textContent=(paper.options.length-1)+' available sources';
+        $('library').replaceChildren();
+        for(const [id,file] of uploads){
+          const row=document.createElement('p'), remove=document.createElement('button');
+          remove.className='quiet-btn';remove.textContent='Remove';
+          remove.onclick=()=>run(async()=>{
+            await api('remove',{paper:id});
+            uploads.delete(id);
+            Array.from(paper.options).find(o=>o.value===id)?.remove();
+            delete titles[id];
+            refresh();
+            $('upload-status').textContent='Removed from the index. Previous reports may still contain excerpts.';
+          },'Removing…',$('upload-status'));
+          row.append(titles[id]+' · '+file.pages+' text pages · '+file.chunks+' chunks ',remove);
+          $('library').append(row);
+        }
+      }
+      paper.onchange=refresh;
+      $('source-file').onchange=e=>{
+        const file=e.target.files[0];e.target.value='';
+        if(!file)return;
+        run(async()=>{
+          const data=await api('upload',file);
+          const label=file.name+' · '+data.sha256.slice(0,8);
+          titles[data.id]=label;
+          uploads.set(data.id,data);
+          paper.add(new Option(label,data.id,true,true));
+          paper.value=data.id;
+          refresh();
+          $('upload-status').textContent='Selected '+label+'. Extracted text: '+data.preview;
+        },'Reading pages and building the local index…',$('upload-status'));
+      };
+      function show(results,kind,message){
+        for(const r of results)r.source_title=titles[r.paper]||r.paper;
+        lastReport={report_version:2,generated_at:new Date().toISOString(),project:'CitationGuard',mode:kind,results,
+          notice:'Inspect each cited source. Check needs_review and counterpassages before relying on a verdict. Numeric and drift flags are heuristic. Model scores are not truth probabilities.'};
+        $('results-summary').textContent=results.length?results.length+' checks · '+new Set(results.map(r=>r.paper)).size+' source(s)':message;
+        if(kind==='paragraph')$('results-summary').textContent+=' · Compare the extracted claims with your paragraph. Qwen may miss or rephrase a statement.';
+        $('export-report').classList.toggle('hidden',!results.length);
+        $('blind').classList.toggle('hidden',!results.length);
+        $('result-list').innerHTML=results.map(renderResult).join('');
+        $('results').classList.add('show');
+        $('results').scrollIntoView({behavior:'smooth',block:'nearest'});
+      }
+      $('blind').onclick=()=>{
+        const rows=lastReport.results.map((r,i)=>({id:i+1,source:r.source_title,sha256:r.source_sha256,claim:r.claim,
+          label:'',page:'',evidence:'',reason:'',reviewer:''}));
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));
+        link.download='citationguard-blind-review.json';link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+      };
+      let candidates=[];
+      function suggestion(reference){
+        if(!reference)return '';
+        const tokens=value=>new Set(value.toLowerCase().match(/[a-z]{4,}/g)||[]);
+        const keywords=tokens(reference);
+        const scores=Array.from(uploads,([id,file])=>{
+          const words=tokens(file.preview);
+          return {id,count:[...words].filter(word=>keywords.has(word)).length};
+        }).sort((a,b)=>b.count-a.count);
+        return scores[0]?.count>=4 && scores[0].count>(scores[1]?.count||0)?scores[0].id:'';
+      }
+      function scan(body){
+        const status=$('audit-status');
+        $('matches').replaceChildren();
+        $('batch').style.display='none';
+        run(async()=>{
+          const data=await api(body instanceof File?'manuscript':'citations',body);
+          candidates=data.rows;
+          status.textContent=candidates.length?candidates.length+' candidate checks. Confirm reference mappings and edit split sentences before running.':'No numbered citations found. Try text with [1] or [2, 3].';
+          $('batch').hidden=false;
+          $('batch').style.display=candidates.length?'flex':'none';
+          candidates.forEach((item,i)=>{
+            const row=document.createElement('div');row.className='audit-row';
+            row.innerHTML='<label><input type="checkbox" checked> ['+item.ref+'] '+(item.page?'Page '+item.page:'')+'</label><details><summary>Original sentence</summary>'+safe(item.original)+'</details><textarea aria-label="Claim" maxlength="1500"></textarea><select aria-label="Source for reference '+item.ref+'">'+paper.innerHTML+'</select>';
+            row.querySelector('textarea').value=item.text;
+            const select=row.querySelector('select');select.value='';
+            if(item.reference){
+              const hint=document.createElement('p'), match=suggestion(item.reference);
+              hint.textContent=item.reference+(match?' · Possible match by word overlap: '+titles[match]:'');
+              select.before(hint);
+            }
+            select.onchange=()=>candidates.forEach((other,j)=>{
+              if(other.ref===item.ref)$('matches').children[j].querySelector('select').value=select.value;
+            });
+            $('matches').append(row);
+          });
+        },'Finding numbered citations…',status);
+      }
+      $('draft').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)scan(file)};
+      $('scan').onclick=()=>scan({text:$('excerpt').value});
+      $('batch').onclick=()=>run(async()=>{
+        $('results').classList.remove('show');
+        const status=$('audit-status');
+        const jobs=Array.from($('matches').children).flatMap((row,i)=>row.querySelector('input').checked?
+          [{...candidates[i],paper:row.querySelector('select').value,text:row.querySelector('textarea').value.trim()}]:[]);
+        if(!jobs.length)throw Error('Select at least one row.');
+        const invalid=jobs.find(j=>!j.paper||!j.text||j.text.length>1500);
+        if(invalid)throw Error('Check reference ['+invalid.ref+']. Choose a paper and enter 1–1,500 characters.');
+        const results=[];
+        try{
+          for(const job of jobs){
+            status.textContent='Checking '+(results.length+1)+' of '+jobs.length+'…';
+            const data=await api('verify',{text:job.text,paper:job.paper});
+            results.push({...data.results[0],ref:job.ref,reference:job.reference,manuscript_page:job.page,original:job.original});
+          }
+          status.textContent='Completed '+results.length+' checks.';
+        }finally{if(results.length)show(results,results.length===jobs.length?'manuscript':'incomplete manuscript')}
+      },'Preparing checks…',$('audit-status'));
+      form.addEventListener('submit',async e=>{
+        e.preventDefault();
+        $('results').classList.remove('show');
+        run(async()=>{
+          const input={text:text.value,paper:paper.value,mode,agent_retry:mode==='claim'&&$('agent-retry').checked};
+          const data=await api('verify',input);
+          show(data.results,input.mode,data.message);
+        },'Checking evidence…');
+      });
+      $('export-report').addEventListener('click',()=>{
+        if(!lastReport)return;
+        const blob=new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download=`citationguard-report-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
     })();
   </script>

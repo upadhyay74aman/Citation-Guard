@@ -2,7 +2,7 @@
 
 CitationGuard checks whether a factual claim in a literature review is supported by the specific paper it cites. It returns a three-way verdict with the selected passage, page, and section so a reader can inspect the source.
 
-This is a local research prototype, not a general-purpose fact checker. The current experiment covers five information-retrieval/NLP papers and an 80-claim pilot set that is partly synthetic.
+This is a local research prototype, not a general-purpose fact checker. The current experiment covers five information-retrieval/NLP papers and an 80-claim pilot set that is partly synthetic. The dashboard also surfaces simple number, hedge, and scope mismatch flags for human review; these heuristic flags do not alter the model verdict or constitute a calibrated risk score.
 
 ## Current methodology
 
@@ -14,6 +14,14 @@ This is a local research prototype, not a general-purpose fact checker. The curr
 6. Separately evaluate a Logistic Regression decision layer over frozen-model scores and other features. It does not fine-tune DeBERTa or Qwen.
 
 The Rust crate implements standalone BM25 and RRF primitives. The Python application still performs retrieval and model inference; the Rust code is not yet integrated into the measured Python pipeline.
+
+## Evidence retrieval study
+
+On 209 annotated SciFact development pairs, the first three ranked sentences
+contained a complete evidence set in 174 cases for BGE, 170 for hybrid ranking
+and 158 for BM25. The paired interval for hybrid versus BGE includes zero.
+This measures sentence retrieval inside cited abstracts. The dashboard shows
+the comparison under Evaluation. See [study design and results](RETRIEVAL.md).
 
 ## Pilot results
 
@@ -104,7 +112,20 @@ Start the local dashboard:
 python web_app.py
 ```
 
-Open `http://127.0.0.1:8765`. The current UI uses the indexed five-paper corpus; uploading arbitrary PDFs through the UI is not implemented.
+Open http://127.0.0.1:8765. You can start without the five pilot PDFs or a SQLite index.
+
+1. Choose **Add a cited paper** and select a text-based English PDF (20 MiB, 200 pages, 1.5 million extracted characters maximum). Apply OCR first for scans. Check the extracted preview and page count. Pages without readable text can be skipped.
+2. Type a factual claim and run the evidence check. The existing paragraph and Qwen modes also work with uploaded sources. No labels or retraining are needed.
+3. For multiple sources, upload each cited paper first. Expand **Check numbered citations in a manuscript** and choose a draft PDF or paste an excerpt. Review the extracted sentences and choose each numbered source once. Grouped citations produce one check per source. Batch mode runs the baseline without Qwen.
+4. Download the JSON report or export a blank review sheet for a separate reader. Reports contain excerpts and file fingerprints. A blank sheet omits predictions. Keep completed reviews separate until comparing labels. Dashboard uploads are temporary and are not automatically added to the adjudicated dataset.
+
+The server keeps up to 12 uploaded sources in RAM, shared across local tabs through opaque source IDs. Remove a source to release its index. It expires after one hour of inactivity or server shutdown. Reloading the tab loses its handles. Each upload uses its own BM25 statistics and the same BGE, RRF and DeBERTa verification code. The original SQLite experiment is untouched.
+
+Numeric cues compare literal quantities, selected units and statistical operators in the chosen passage. They cannot validate calculations, match table cells or prove significance. The numbered citation parser handles brackets such as [1, 3–5] and up to 250 checks. It may miss citations across pages, author-year references and complex layouts. Suggestions require at least four unique shared words of four or more English letters between a numbered entry and the PDF preview, with one clear leader. Confirm the identity manually. These features have no measured accuracy yet.
+
+**Needs review** means the model found support or partial support but also retrieved a potentially conflicting passage. Compare the two excerpts. JSON reports retain the raw `verdict`, `needs_review` and `counterpassages` separately. Paragraph extraction rechecks up to two sentences with missing numeric values. Always compare extracted claims with the original paragraph.
+
+Try [eight upload examples and a known failure](UPLOAD_DEMO.md) using a paper outside the pilot corpus.
 
 Run the Rust unit tests:
 

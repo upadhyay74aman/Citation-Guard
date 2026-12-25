@@ -78,6 +78,10 @@ def verify_claim(store: PaperStore, judge: Judge, claim: dict, arm: str) -> dict
             "score": ev["score"],
             "evidence_page": ev["evidence_page"],
             "evidence_section": ev["evidence_section"],
+            "drift_signals": ev.get("drift_signals", {}),
+            "evidence_text": ev["evidence_text"],
+            "contradiction": ev.get("contradiction"),
+            "counterpassage": ev.get("counterpassage"),
         })
 
     # Weakest-link merge: supported > partially > unsupported, take the min.
@@ -86,10 +90,12 @@ def verify_claim(store: PaperStore, judge: Judge, claim: dict, arm: str) -> dict
     w = evidences[weakest]
     result.update({
         "score": w["score"],
+        "contradiction": w.get("contradiction"),
         "verdict": w["verdict"],
         "evidence_page": w["evidence_page"],
         "evidence_section": w["evidence_section"],
         "evidence_text": w["evidence_text"],
+        "drift_signals": w.get("drift_signals", {}),
         "retried": any(e["retried"] for e in evidences),
         "subclaims": details,
     })

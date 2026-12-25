@@ -32,7 +32,8 @@ def verdict_from_score(score: float, contra: float = 0.0) -> str:
 
 
 class Judge:
-    def __init__(self, device: str | None = None):
+    def __init__(self, device: str | None = None, *, review=False):
+        self.review = review
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.tokenizer = AutoTokenizer.from_pretrained(NLI_MODEL)
         self.model = AutoModelForSequenceClassification.from_pretrained(
@@ -57,6 +58,20 @@ class Judge:
         probs = self.model(**enc).logits.softmax(dim=-1)[0]
         return float(probs[self.entail_idx]), float(probs[self.contra_idx])
 
+    @torch.inference_mode()
+    def _score_windows(self, claim, windows):
+        if not self.review or self.device != "cuda":
+            for window in windows:
+                yield self.score_pair(claim, window["text"])
+            return
+        # Bound padding overhead on long passages. Preserve input order for ties.
+        for i in range(0, len(windows), 8):
+            texts = [w["text"] for w in windows[i:i + 8]]
+            enc = self.tokenizer(texts, [claim] * len(texts), padding=True,
+                                 truncation=True, max_length=512, return_tensors="pt").to(self.device)
+            probs = self.model(**enc).logits.softmax(dim=-1)
+            yield from probs[:, [self.entail_idx, self.contra_idx]].tolist()
+
     def best_evidence(self, claim: str, chunks: list[dict]) -> dict:
         """Judge each retrieved chunk; the paper's verdict is its best evidence.
 
@@ -75,15 +90,15 @@ class Judge:
             candidates += [" ".join(sentences[i:i + 2])
                            for i in range(max(0, len(sentences) - 1))]
             for evidence in candidates:
-                e, x = self.score_pair(claim, evidence)
-                scored.append({**c, "text": evidence,
-                               "entailment": e, "contradiction": x})
+                scored.append({**c, "text": evidence})
+        for window, (e, x) in zip(scored, self._score_windows(claim, scored), strict=True):
+            window.update(entailment=e, contradiction=x)
         best = max(scored, key=lambda c: c["entailment"])
         # Keep entailment and contradiction paired. Max-pooling contradiction
         # independently can downgrade a supported claim because an unrelated
         # example elsewhere in the paper contradicts the claim.
         contra = best["contradiction"] if scored else 0.0
-        return {
+        result = {
             "score": round(best["entailment"], 4),
             "contradiction": round(contra, 4),
             "verdict": verdict_from_score(best["entailment"], contra),
@@ -92,3 +107,7 @@ class Judge:
             "evidence_section": best["section"],
             "evidence_text": best["text"],
         }
+        if self.review:
+            from citationguard.verify.audit import counterpassage
+            result["counterpassage"] = counterpassage(claim, scored)
+        return result
