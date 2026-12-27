@@ -30,3 +30,41 @@ establish whether two passages conflict or whether the cited quote suffices.
 Report both detectors' precision, recall, F1, confusion counts and false-positive
 rate. Estimate paired changes in recall and false-positive rate with 5,000
 paper-level bootstrap draws (seed 42). Do not tune on these outcomes.
+
+## How to reproduce
+
+For a quick check of the published counts, install the [project dependencies](README.md#setup)
+and run `python score_fulltext_review.py score`. This reads the committed
+predictions, downloads the pinned public annotation file and recomputes the
+summary. It needs neither a GPU nor the original papers.
+
+To repeat model inference, first follow the [SciFact setup](SCIFACT_EVALUATION.md#reproduce)
+for the prior-title exclusion list. All commands run at the repository root.
+
+```powershell
+python develop_conflicts.py
+python run_fulltext_review.py prepare
+python run_fulltext_review.py predict
+python score_fulltext_review.py replicate
+```
+
+The development command reruns threshold selection and stores all trials
+under `data/external/scifact/results/`. It leaves the locked constants alone.
+The next two commands download input texts and prompts and write local
+predictions. The last command checks the sample fingerprint, compares the new
+flags to the published flags and saves `replication.json` under
+`data/external/evidence_inference/`. The original one-time `seal` command
+refuses to overwrite a lock or run with the annotation file already present.
+The source is public. Rerunning this sample after publication is a replication.
+
+## Try an individual PDF
+
+```powershell
+python run_fulltext_review.py pdf attention.pdf "The Transformer uses recurrence instead of attention."
+```
+
+Use a local copy of [Attention Is All You Need](https://arxiv.org/pdf/1706.03762)
+or supply a different PDF and claim. The command prints the normal no-retry
+verdict, then reports original or additional alerts and the selected text.
+Check the quoted passage in context. An alert is a review suggestion and
+does not change the model verdict. This command is separate from the dashboard.

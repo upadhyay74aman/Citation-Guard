@@ -1,0 +1,34 @@
+{
+  "hashes": {
+    "claims_train.jsonl": "f4c8fa82d8bd0653a9cc8d61a6ea48c25eacea64e90af5dbf390ebb1b74372f0",
+    "claims_dev.jsonl": "86f0435d08fdb65d1aa41d1472684f57e6e71930626497bdf4d7a9ec1a632217",
+    "corpus.jsonl": "b8d6c89624cb2ed74dee8938effc4f5d8bd2086887880af8110d64be4ceade62"
+  },
+  "baseline": {
+    "tp": 20,
+    "fp": 4,
+    "fn": 92,
+    "tn": 240,
+    "precision": 0.8333333333333334,
+    "recall": 0.17857142857142858,
+    "f1": 0.29411764705882354,
+    "accuracy": 0.7303370786516854,
+    "macro_f1": 0.5637254901960784
+  },
+  "selected": {
+    "threshold": 0.6,
+    "coverage": 0.25,
+    "margin": 0.0,
+    "scores": {
+      "tp": 91,
+      "fp": 38,
+      "fn": 21,
+      "tn": 206,
+      "precision": 0.7054263565891473,
+      "recall": 0.8125,
+      "f1": 0.7551867219917012,
+      "accuracy": 0.8342696629213483,
+      "macro_f1": 0.8149606646051925
+    }
+  }
+}
