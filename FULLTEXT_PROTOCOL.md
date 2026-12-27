@@ -1,0 +1,32 @@
+# Locked full-text evaluation protocol
+
+The optional expanded detector retains every existing passage alert. Additional
+candidates require at least two distinct nonnumeric claim terms, 25% coverage,
+a DeBERTa contradiction score of at least 0.60, and a contradiction score
+weighted by square-root coverage at least as high as the best similarly
+weighted entailment among windows sharing two or more terms. Thresholds
+were selected on the earlier 356 SciFact pairs using a grid of 36 settings,
+maximizing recall subject to 70% development precision.
+
+Use [Evidence Inference](https://github.com/jayded/evidence-inference)
+revision a661e8c14f973398380c8865cf2f27a535aaaf6d. Exclude train/validation
+paper IDs, missing or short texts (under 1,000 words), duplicate titles and
+normalized title matches across the SciFact corpus. Take the first 100 eligible
+test papers in deterministic SHA-256 order and the lowest numbered usable
+prompt per paper. The exact sample and text fingerprints are bound by the
+manifest SHA-256 `5c1268fa62a9ed073fe22b6ae2c681c6e489c67d3f99d7fd04e1074a64d01273`.
+
+For each article, index the full plain text as one logical record, use the
+existing chunker and hybrid top-ten retrieval, and score the three templated
+outcome statements individually. Both detectors use identical evidence windows.
+No evidence spans or gold annotations are used to create the statements.
+Save predictions before downloading annotations.
+
+Retain a prompt only when valid annotation rows agree on one of the three
+outcomes. Ignore invalid labels. Count the matching statement as supported
+and the two alternatives as contradicting the annotated comparison. This tests
+disagreement with an outcome label, a proxy for contradiction. It does not
+establish whether two passages conflict or whether the cited quote suffices.
+Report both detectors' precision, recall, F1, confusion counts and false-positive
+rate. Estimate paired changes in recall and false-positive rate with 5,000
+paper-level bootstrap draws (seed 42). Do not tune on these outcomes.
