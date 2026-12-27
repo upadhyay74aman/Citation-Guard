@@ -17,6 +17,12 @@ The Rust crate implements standalone BM25 and RRF primitives. The Python applica
 
 ## Optional research experiments
 
+**[Fine-tuned verifier and Qwen ensemble](ENSEMBLE.md).** On 150 outcome
+statements from 50 new held-out papers, tuned DeBERTa achieved 72.7% binary
+accuracy, the ensemble 70.7% and the original no-retry pipeline 58.7%.
+Support recall fell from 54% to 44% with tuning. The experiment runs separately
+from the dashboard. Run `python run_ensemble.py replay` to verify the scores.
+
 **Full-paper contradiction review.** On 300 templated claims from 100
 Evidence Inference test articles, the optional check raised recall from
 17.0% to 83.5%. False alarms rose from 4 to 32 per 100 matching claims.
