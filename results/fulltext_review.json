@@ -1,0 +1,55 @@
+{
+  "annotations_sha256": "a5dd1a3583e5105a0f77d3e1c695008879859425c9a93dfbc07054ef462e0255",
+  "baseline": {
+    "accuracy": 0.43333333333333335,
+    "f1": 0.2857142857142857,
+    "false_positive_rate": 0.04,
+    "fn": 166,
+    "fp": 4,
+    "macro_f1": 0.4080505130228887,
+    "precision": 0.8947368421052632,
+    "recall": 0.17,
+    "tn": 96,
+    "tp": 34
+  },
+  "claims_scored": 300,
+  "excluded_papers": {},
+  "expanded": {
+    "accuracy": 0.7833333333333333,
+    "f1": 0.8370927318295739,
+    "false_positive_rate": 0.32,
+    "fn": 33,
+    "fp": 32,
+    "macro_f1": 0.7568548236262298,
+    "precision": 0.8391959798994975,
+    "recall": 0.835,
+    "tn": 68,
+    "tp": 167
+  },
+  "false_positive_rate_change": {
+    "ci95": [
+      0.19,
+      0.37
+    ],
+    "difference": 0.28,
+    "losses": 0,
+    "wins": 28
+  },
+  "outcome_codes": {
+    "-1": 25,
+    "0": 37,
+    "1": 38
+  },
+  "papers_sampled": 100,
+  "papers_scored": 100,
+  "predictions_sha256": "1bc2bb3756e724835914b7c9d0394e2c6e9fdff5fec5343f9bdb76d62d95f745",
+  "recall_change": {
+    "ci95": [
+      0.594875,
+      0.735
+    ],
+    "difference": 0.665,
+    "losses": 0,
+    "wins": 133
+  }
+}

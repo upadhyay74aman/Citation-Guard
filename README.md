@@ -17,6 +17,12 @@ The Rust crate implements standalone BM25 and RRF primitives. The Python applica
 
 ## Optional research experiments
 
+**Full-paper contradiction review.** On 300 templated claims from 100
+Evidence Inference test articles, the optional check raised recall from
+17.0% to 83.5%. False alarms rose from 4 to 32 per 100 matching claims.
+The dashboard keeps its original behavior. See the [locked protocol,
+results and PDF command](FULLTEXT_PROTOCOL.md).
+
 The [paired benchmark](RESEARCH_BENCHMARK.md) compares four approaches on
 321 externally labelled SciFact claims across 234 abstracts. MiniLM reranking
 raised first-sentence evidence hits from 53.1% to 70.8%. Direct Qwen achieved

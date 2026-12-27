@@ -31,6 +31,28 @@ Report both detectors' precision, recall, F1, confusion counts and false-positiv
 rate. Estimate paired changes in recall and false-positive rate with 5,000
 paper-level bootstrap draws (seed 42). Do not tune on these outcomes.
 
+## Held-out results
+
+The [prediction commit](https://github.com/upadhyay74aman/Citation-Guard/commit/d1c3855baadb05eb137f0aab8247f94332e58425)
+preceded the first download of outcome labels. All 100 papers qualified.
+The [results](results/fulltext_review.json) cover 200 statements inconsistent
+with the annotated outcome and 100 matching it.
+
+| Passage alert | Detected | False alarms | Recall | Precision | F1 |
+|---|---:|---:|---:|---:|---:|
+| Original | 34/200 | 4/100 | 17.0% | 89.5% | 0.286 |
+| Expanded | 167/200 | 32/100 | 83.5% | 83.9% | 0.837 |
+
+Recall rose 66.5 percentage points (paired 95% interval 59.5 to 73.5).
+The false-positive rate rose 28 points (19 to 37). The expanded check
+produced 133 additional correct alerts and 28 additional false alarms.
+Use the alerts for manual review. Precision depends on the constructed
+two-to-one class ratio. The sample is public and model pretraining exposure
+is unknown. These results measure templated outcome disagreement using full
+article text, not PDF parsing, natural citation errors or verdict accuracy.
+The [SciFact development scores](results/conflict_development.json) were
+used to select thresholds and are reported separately.
+
 ## How to reproduce
 
 For a quick check of the published counts, install the [project dependencies](README.md#setup)
