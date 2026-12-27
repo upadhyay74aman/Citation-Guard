@@ -17,6 +17,12 @@ The Rust crate implements standalone BM25 and RRF primitives. The Python applica
 
 ## Optional research experiments
 
+**[Support recall on 75 additional full papers](SUPPORT_RECALL.md).** For
+comparisons with three mutually exclusive outcomes, scoring the alternatives
+together raised support recall from 57.3% to 73.3% and observed precision
+from 71.7% to 78.6%. Precision remains uncertain. The single-claim variant
+lost recall and stays experimental. Run `python run_support.py replay`.
+
 **[Fine-tuned verifier and Qwen ensemble](ENSEMBLE.md).** On 150 outcome
 statements from 50 new held-out papers, tuned DeBERTa achieved 72.7% binary
 accuracy, the ensemble 70.7% and the original no-retry pipeline 58.7%.
