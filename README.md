@@ -15,6 +15,20 @@ This is a local research prototype, not a general-purpose fact checker. The curr
 
 The Rust crate implements standalone BM25 and RRF primitives. The Python application still performs retrieval and model inference; the Rust code is not yet integrated into the measured Python pipeline.
 
+## Optional research experiments
+
+The [paired benchmark](RESEARCH_BENCHMARK.md) compares four approaches on
+321 externally labelled SciFact claims across 234 abstracts. MiniLM reranking
+raised first-sentence evidence hits from 53.1% to 70.8%. Direct Qwen achieved
+76.7% binary accuracy on the complete abstracts, versus 69.1% for the frozen
+DeBERTa judge. The conflict check flagged only 20 of 112 contradicting pairs.
+These public training-split results are separate from the three-way PDF pilot.
+
+Run `python run_research_benchmark.py` after the [dataset setup](SCIFACT_EVALUATION.md#reproduce).
+To compare hybrid and reranked evidence from a local paper, use
+`python compare_pdf.py paper.pdf "Your claim here."`. The dashboard and
+standard verification commands keep their existing models and decision rules.
+
 ## Evidence retrieval study
 
 On 209 annotated SciFact development pairs, the first three ranked sentences

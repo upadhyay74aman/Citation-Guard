@@ -1,0 +1,151 @@
+{
+  "claims": 321,
+  "papers": 234,
+  "pairs": 356,
+  "labels": {
+    "SUPPORT": 244,
+    "CONTRADICT": 112
+  },
+  "support_detection": {
+    "full": {
+      "tp": 151,
+      "fp": 17,
+      "fn": 93,
+      "tn": 95,
+      "precision": 0.8988095238095238,
+      "recall": 0.6188524590163934,
+      "f1": 0.7330097087378641,
+      "accuracy": 0.6910112359550562,
+      "macro_f1": 0.6831715210355986,
+      "partial": 25
+    },
+    "hybrid": {
+      "tp": 97,
+      "fp": 11,
+      "fn": 147,
+      "tn": 101,
+      "precision": 0.8981481481481481,
+      "recall": 0.3975409836065574,
+      "f1": 0.5511363636363636,
+      "accuracy": 0.5561797752808989,
+      "macro_f1": 0.5561237373737373,
+      "partial": 28
+    },
+    "reranked": {
+      "tp": 103,
+      "fp": 11,
+      "fn": 141,
+      "tn": 101,
+      "precision": 0.9035087719298246,
+      "recall": 0.42213114754098363,
+      "f1": 0.5754189944134078,
+      "accuracy": 0.5730337078651685,
+      "macro_f1": 0.5730202316699807,
+      "partial": 26
+    },
+    "qwen": {
+      "tp": 176,
+      "fp": 15,
+      "fn": 68,
+      "tn": 97,
+      "precision": 0.9214659685863874,
+      "recall": 0.7213114754098361,
+      "f1": 0.8091954022988506,
+      "accuracy": 0.7668539325842697,
+      "macro_f1": 0.7547782065645877
+    }
+  },
+  "retrieval": {
+    "hybrid": {
+      "hit1": 0.5308988764044944,
+      "complete3": 0.8567415730337079
+    },
+    "reranked": {
+      "hit1": 0.7078651685393258,
+      "complete3": 0.8707865168539326
+    }
+  },
+  "contradiction_detection": {
+    "counterpassage": {
+      "tp": 20,
+      "fp": 4,
+      "fn": 92,
+      "tn": 240,
+      "precision": 0.8333333333333334,
+      "recall": 0.17857142857142858,
+      "f1": 0.29411764705882354,
+      "accuracy": 0.7303370786516854,
+      "macro_f1": 0.5637254901960784
+    },
+    "needs_review": {
+      "tp": 5,
+      "fp": 1,
+      "fn": 107,
+      "tn": 243,
+      "precision": 0.8333333333333334,
+      "recall": 0.044642857142857144,
+      "f1": 0.0847457627118644,
+      "accuracy": 0.6966292134831461,
+      "macro_f1": 0.4514637904468413
+    },
+    "complete_gold_quotes": 17
+  },
+  "paired": {
+    "bootstrap_claim_draws": 5000,
+    "seed": 42,
+    "reranked_minus_hybrid_complete3": {
+      "wins": 17,
+      "losses": 12,
+      "difference": 0.014044943820224719,
+      "ci95": [
+        -0.016439485172361882,
+        0.044695867173685074
+      ]
+    },
+    "reranked_minus_hybrid_accuracy": {
+      "wins": 6,
+      "losses": 0,
+      "difference": 0.016853932584269662,
+      "ci95": [
+        0.005555555555555556,
+        0.031161473087818695
+      ]
+    },
+    "qwen_minus_full_accuracy": {
+      "wins": 65,
+      "losses": 38,
+      "difference": 0.07584269662921349,
+      "ci95": [
+        0.019069703218204583,
+        0.1329639889196676
+      ]
+    }
+  },
+  "dataset": "SciFact train, explicit labels only, excluding claims and papers from dev",
+  "scope": "abstracts only",
+  "smoke": false,
+  "hashes": {
+    "claims_train.jsonl": "f4c8fa82d8bd0653a9cc8d61a6ea48c25eacea64e90af5dbf390ebb1b74372f0",
+    "claims_dev.jsonl": "86f0435d08fdb65d1aa41d1472684f57e6e71930626497bdf4d7a9ec1a632217",
+    "corpus.jsonl": "b8d6c89624cb2ed74dee8938effc4f5d8bd2086887880af8110d64be4ceade62"
+  },
+  "settings": {
+    "top_k": 10,
+    "budget": 3,
+    "rrf_k": 60,
+    "query_prefix": "Represent this sentence for searching relevant passages: ",
+    "supported": 0.6,
+    "partial": 0.35,
+    "contradiction_gate": 0.99,
+    "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "reranker_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+    "snapshots": {
+      "bge": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+      "deberta": "6f5cf0a2b59cabb106aca4c287eed12e357e90eb",
+      "qwen": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
+    },
+    "device": "cuda",
+    "torch": "2.5.1+cu124",
+    "transformers": "5.16.1"
+  }
+}
